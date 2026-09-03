@@ -1,0 +1,109 @@
+# Framework configuration.
+#
+# GUARDRAILS.md section 3: everything defaults to the safe state. Thresholds
+# have NO defaults in the model -- a missing one raises at startup rather than
+# being quietly filled in.
+#
+# This file is hashed into the config stamp (core/config.py). Changing any
+# value here starts a NEW COHORT: metrics are never pooled across stamps
+# (GUARDRAILS.md I8). Secrets are NOT in this file and NOT in the stamp --
+# they go in the environment.
+
+execution:
+  # GUARDRAILS.md section 2 rule 1. Never true in a committed config.
+  # This is one third of the triple gate; env + CLI are the other two.
+  armed: false
+  broker: paper
+  ops:
+    # SEBI ceiling is 10/s. GUARDRAILS.md section 3: run at half.
+    per_second: 5
+    per_minute: 250
+    per_day: 7000
+  adverse_adds:
+    # A1 is unresolved; the ruling is deferred. Default off.
+    enabled: false
+    behaviour: rebase_trail_and_sl
+
+risk:
+  # All percentages of session capital. PLAN.md Phase 4 conversion table,
+  # naive at Rs 2L so current behaviour is preserved.
+  per_trade_pct: 2.5           # Rs 5,000 at Rs 2L
+  soft_lock_pct: 5.0           # Rs 10,000 -- sticky, no release on recovery
+  hard_flat_pct: 12.5          # Rs 25,000 -- [KD-CONFIRM], severe at this capital
+  profit_circuit_pct: 30.0     # Rs 60,000 -- [KD-CONFIRM], unreachable
+  # PLAN.md Phase 4: "keep absolute -- it's a cost, not a risk".
+  net_cost_floor_rupees: 750
+  slippage_halt_bps: 60        # [KD-CONFIRM]
+  max_lots: 4
+  live_max_lots: 2
+
+session:
+  # PLAN.md open item 3: empty until the FY27 calendar is loaded, which leaves
+  # the market-gate holiday branch inert. Recorded, not worked around.
+  holidays: []
+  staleness_seconds: 300
+
+# Items awaiting the operator's sign-off. [KD-CONFIRM].
+# PLAN.md Phase 4: arming is BLOCKED while this list is non-empty --
+# core/config.py resolve_armed() raises rather than arming.
+kd_confirm_pending:
+  - hard_flat_pct
+  - profit_circuit_pct
+  - slippage_halt_bps
+  - confirm_add_threshold_rupees
+  - d7_thin_chain_guard_defaults
+  - session_holidays_fy27
+
+strategies:
+  example:
+    # GUARDRAILS.md section 3: a strategy runs in NO mode until explicitly
+    # cleared. Empty is the correct value until a strategy is cleared.
+    cleared_modes: []
+    enabled: false
+
+# ---------------------------------------------------------------------------
+# PRICING — Black-Scholes inputs.  Phase 2.  docs/FINDINGS.md F-013.
+#
+# COMMENTED OUT ON PURPOSE.  While this block is absent, features/pricing.py
+# REFUSES to compute IV or greeks (core/config.py require_pricing()) rather
+# than assuming a value.  None of these five values is stated in any strategy
+# manual, ARCHITECTURE.md or PLAN.md — they are genuine silences, and
+# GUARDRAILS.md section 5 forbids resolving one without the operator.
+#
+# Uncomment and fill in to unblock Phase 2.  Every field is REQUIRED; there
+# are no defaults (GUARDRAILS.md section 3: a missing threshold raises).
+#
+# NOTE: these are hashed into the config stamp, so changing any of them
+# starts a NEW COHORT (GUARDRAILS.md I8).  That is correct — each one moves
+# every greek-derived signal.
+# ---------------------------------------------------------------------------
+# pricing:
+#   # Annualised risk-free rate, DECIMAL not percent (0.07 = 7%).
+#   # Fitting Dhan's published deltas favoured ~0.07, but their greeks match no
+#   # reproducible convention (F-097) — so this is your number, not a fitted one.
+#   risk_free_rate: 0.07
+#
+#   # Annualised dividend yield of the index, DECIMAL.  0.0 is a legitimate
+#   # choice; it still has to be stated rather than assumed.
+#   dividend_yield: 0.0
+#
+#   # calendar_365 | calendar_252 | trading_252
+#   # calendar_365 fitted Dhan's deltas best; trading_252 was clearly worse.
+#   day_count: calendar_365
+#
+#   # Local IST time options expire, "HH:MM".  The market closes 15:30, but the
+#   # Dhan scrip master stamps expiry rows 14:30 (F-073) and nothing says which
+#   # is authoritative.  Matters most on DTE 0.
+#   expiry_time_ist: "15:30"
+#
+#   # mid | ltp — which price the IV solve inverts.
+#   # ltp is a stale print and makes IV jump on trades that did not move the
+#   # market; mid needs a two-sided book and falls back via a named guard.
+#   iv_price_basis: mid
+#
+#   # Brent bracket and tolerance (ARCHITECTURE.md section 2).  The bounds are a
+#   # REFUSAL mechanism: a solve wanting sigma outside them is reporting bad
+#   # input and must return None, never clamp.
+#   iv_solver_min: 0.0001
+#   iv_solver_max: 5.0
+#   iv_solver_tolerance: 0.00000001

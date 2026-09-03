@@ -1,0 +1,21 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check algoframework tools tests
+      - run: ruff format --check algoframework tools tests
+      - run: mypy
+      - run: python -m tools.lint
+      - run: pytest -q
+      - run: python -m tools.phase_gate 0

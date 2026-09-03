@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.db
+*.sqlite3
+
+# Secrets. GUARDRAILS.md section 2 rule 8.
+.env
+.dhan_env
+*.token
+
+# Runtime state. Session baselines and the kill file are operator artifacts,
+# never committed.
+state/*
+!state/.gitkeep
+algoframework.egg-info/

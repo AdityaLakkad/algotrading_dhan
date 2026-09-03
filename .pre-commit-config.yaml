@@ -1,0 +1,23 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.5.7
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: guardrail-lint
+        name: guardrail lint (I1, I2, I4)
+        entry: python -m tools.lint
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: no-armed-config
+        name: no armed execution in a committed config
+        entry: python -m tools.lint --armed-only
+        language: system
+        pass_filenames: false
+        always_run: true

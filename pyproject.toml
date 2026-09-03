@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "algoframework"
+version = "0.1.0"
+description = "Multi-strategy algorithmic trading framework for Indian index options (DhanHQ v2)"
+requires-python = ">=3.12"
+
+# ---------------------------------------------------------------------------
+# THE APPROVED DEPENDENCY SET.
+#
+# GUARDRAILS.md section 5: no new dependency without asking. Every entry below
+# is named explicitly by one of the project documents; nothing here was chosen
+# freely.
+#
+#   pydantic  -- PLAN.md Phase 0 task 5 ("Pydantic models, loader, stamp")
+#   structlog -- PLAN.md Phase 0 task 9; GUARDRAILS.md section 2 rule 7
+#   PyYAML    -- params.yaml (ARCHITECTURE.md section 2); .dhan_env sourcing
+#   httpx     -- GUARDRAILS.md I1 names it as the HTTP client to keep OUT of
+#                strategies/, which presumes it is the client used elsewhere.
+#   websockets -- the live market feed is a WebSocket and the stdlib has no
+#                client. Approved by the operator 2026-08-27; see
+#                docs/FINDINGS.md F-090. Chosen over websocket-client because
+#                it has ZERO transitive dependencies, which is the whole of
+#                GUARDRAILS.md's objection to dependencies. Used via its SYNC
+#                API only (websockets.sync.client), and confined to ONE adapter
+#                function so the feed state machine stays library-agnostic.
+# ---------------------------------------------------------------------------
+dependencies = [
+    "pydantic>=2.7",
+    "structlog>=24.1",
+    "PyYAML>=6.0",
+    "httpx>=0.27",
+    "websockets>=12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",   # PLAN.md Phase 3, boundary fuzzing
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+]
+
+[tool.setuptools.packages.find]
+include = ["algoframework*"]
+
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "T20", "RUF"]
+ignore = ["E501"]   # line length is enforced by the formatter, not the linter
+
+[tool.ruff.lint.per-file-ignores]
+# T20 bans print(). The CLI is the one place a human-facing print is correct;
+# GUARDRAILS.md section 2 rule 7 scopes the ban to "library code".
+"algoframework/cli/*" = ["T20"]
+"autologin.py" = ["T20"]
+"tools/*" = ["T20"]
+"tests/*" = ["T20"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+disallow_any_generics = true
+files = ["algoframework", "tools", "tests", "autologin.py"]
+
+[[tool.mypy.overrides]]
+module = ["yaml", "structlog.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: touches the network or a real broker; excluded from test-fast",
+    "adversarial: deliberately tries to break an invariant",
+]
