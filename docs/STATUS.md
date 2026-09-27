@@ -1,6 +1,14 @@
 # STATUS — read this first
 
-**Last updated: 2026-09-03 (framework complete; IOF removed; awaiting a new strategy spec).**
+**Last updated: 2026-09-27 (two operator-directed changes landed: the
+side-divergence verdict override, F-114, and the averaging-ladder paper
+experiment, F-115. Both are inside `strategy_params.iof`, so the config stamp
+changed — results from before 2026-09-27 are a DIFFERENT COHORT and must not be
+pooled with what follows, STRATEGY.md Part 5.)**
+
+Prior: 2026-09-08 — IOF v2 ported and verified output-identical to the
+reference build; F-110 wiring closed — locked baseline + per-leg 5m candles +
+VIX now flow into `run_paper`.
 
 This file is a *pointer*, not a second source of truth.
 `PLAN.md` owns the plan · `FINDINGS.md` owns the findings ·
@@ -33,6 +41,25 @@ python -m algoframework.cli.preflight
 make gate PHASE=0             # PHASE=0 / 1 / 2 / 4 / 5
 ```
 
+**The two 2026-09-27 operator changes** (read F-114 / F-115 before touching
+either — each names the boundaries that were decided rather than stated):
+
+* **F-114, the spread rule.** `|adj_CE - adj_PE| > 5` promotes the chosen side
+  to a live ENTER regardless of tier or decision band. Anti-traps still veto it;
+  a hard-skipped leg is never rescued. `strategy_params.iof.spread_rule`.
+* **F-116, the traded leg.** The ladder buys **one strike ITM** (CE below ATM,
+  PE above); scoring still reads ATM. An unusable offset strike refuses the
+  trade rather than falling back. The 4/10 bracket still trades ATM.
+* **F-115, the averaging ladder.** A *second* paper experiment beside the Part
+  3.2 4/10 bracket: +Rs3 / -Rs8 off the running average, averaging down 3 times,
+  the 4th stop flat. Simulated — it places no orders.
+  `strategy_params.iof.ladder`; `execution/paper_ladder.py`.
+
+Three logs now, all under `logs/` and all written per scan:
+`<strategy>_signals_<day>.csv` (the chosen side),
+`<strategy>_both_sides_<day>.csv` (CE and PE side by side, plus the spread), and
+`<strategy>_ladder_<day>.csv` (the ladder's events and P&L).
+
 **To actually run it** (paper, cannot place a real order):
 
 ```bash
@@ -61,7 +88,7 @@ command line or chat).
 | **2 — Feature layer** | **BUILT.** 1 criterion blocked — the delta cross-check against Dhan's greeks is unachievable by construction (Dhan's greeks match no reproducible model). |
 | **4 — Execution & risk** | **BUILT — gate 23/25.** The two open criteria are strategy policy, not framework code. |
 | **5 — Runtime & deployment** | **BUILT — gate 13/17.** A live paper session runs end to end; the rest need the VPS. |
-| 3 — Strategy plugin | **AWAITING SPEC.** The IOF strategy and its manual, spec corpus, and parity harness were removed on 2026-09-03 by operator instruction. A new strategy spec will be supplied. |
+| 3 — Strategy plugin | **IOF v2 PORTED (2026-09-04) from the operator's working `iof_v2` build.** `strategies/iof/` is a faithful port of that build's `iof/*` engine; `strategy_params.iof` in `config/framework.yaml` is its `params.yaml` verbatim. The `expansion` reference card is reproduced in tests. It scores off Dhan's own IV/delta (`atm_broker_greeks`, F-112) — **no `pricing:` block needed**. `run_paper --scan-every MIN` gives it an N-minute heartbeat (F-113). **F-110 RESOLVED (2026-09-08):** `run_paper` now captures a locked `SessionBaselines` (persisted, day-keyed) and attaches the index + ATM-leg 5m candles and current VIX to every scanned snapshot, so D1/D9/D11/D12/regime run at full fidelity; `DhanRestSource.daily()` was added for the daily history hv30/y-H/L/C need. Also present: `sma_crossover`. |
 
 **Phase order was 0 → 1 → 2 → 4 → 5.** The framework was built first: the
 execution layer is blocked on nothing, so it was finished ahead of any strategy.
@@ -72,7 +99,7 @@ core/        contracts clock config capability registry modes errors
 data/        normalize barbuilder staleness throttle feed_process scripmaster
 data/sources base dhan_rest dhan_ws dhan_ws_protocol dhan_auth replay(stub)
 features/    pricing chain candles session indicators standard guards base
-strategies/  base.py + example/ (a minimal non-trading demo) + supertrend_scalper/
+strategies/  base.py + example/ + supertrend_scalper/ + sma_crossover/ + iof/ (v2, params-gated)
 persistence/ schema + migration runner        observability/ logging
 tools/       lint phase_gate                   autologin.py (token lifecycle)
 ```

@@ -1,0 +1,46 @@
+ts_ist,index,spot,dte,regime,vix_chg,pcr,chosen_side,tier,d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,raw,cluster_disc,adj,weighted_adj,ce_adj,pe_adj,verdict,anti_traps,live,lots,decision,reasons
+2026-09-21 11:15:27,NIFTY,23398.9,1,B,-6.75,1.1,CE,T2,2,4,3,0,0,2,3,2,1,1,1,-1,18,0,18,17.2,18,7,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:20:27,NIFTY,23390.65,1,B,-6.59,1.13,CE,T3,2,0,3,0,0,2,3,2,-1,1,1,-1,12,0,12,11.5,12,8,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:25:07,NIFTY,23394.75,1,B,-6.51,1.14,CE,T3,2,0,3,0,0,2,3,2,0,1,1,-1,13,0,13,12.6,13,8,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:29:48,NIFTY,23398.6,1,B,-6.43,1.14,CE,T3,1,0,3,0,0,2,3,2,0,0,1,-1,11,0,11,10.2,11,8,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:34:48,NIFTY,23406.6,1,B,-6.83,1.17,PE,T3,3,0,3,1,0,2,3,1,0,1,-1,-1,12,0,12,11.4,10,12,SKIP,at2+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:39:49,NIFTY,23398.1,1,B,-6.67,1.18,CE,T3,1,0,3,0,0,2,3,1,1,0,1,-1,11,0,11,10.4,11,5,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:44:29,NIFTY,23402.2,1,B,-100.0,1.2,PE,T3,3,0,3,1,0,2,3,1,-1,1,-1,0,12,0,12,11.2,11,12,SKIP,at2+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:49:09,NIFTY,23400.75,1,B,-6.67,1.21,PE,T3,3,0,3,1,0,2,3,1,-2,1,-1,-1,10,0,10,9.2,4,10,SKIP,at2+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:53:50,NIFTY,23409.6,1,B,-7.08,1.22,PE,T3,3,0,3,1,0,2,3,1,0,1,-1,-1,12,0,12,11.4,7,12,SKIP,at2+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 11:58:30,NIFTY,23429.55,1,B,-7.65,1.28,CE,T2,1,4,3,0,3,2,-3,1,0,0,2,-1,12,0,12,12,12,12,WATCH,at2,0,0,WATCH,AT2 no_price_confirm
+2026-09-21 12:03:11,NIFTY,23425.75,1,B,-7.16,1.32,CE,,0,2,3,0,3,2,3,1,1,-1,2,-1,15,0,15,,15,7,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-21 12:07:52,NIFTY,23420.8,1,B,-7.32,1.34,CE,T2,1,4,3,0,3,1,3,1,1,0,2,-1,18,0,18,17.4,18,8,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:12:53,NIFTY,23417.05,1,B,-7.0,1.35,CE,T2,2,4,3,0,3,1,3,1,-1,1,2,-1,18,0,18,17.7,18,8,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:17:33,NIFTY,23416.95,1,B,-7.08,1.35,CE,T2,2,2,3,0,3,1,3,1,0,1,2,-1,17,0,17,17,17,6,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:22:14,NIFTY,23420,1,B,-7.4,1.34,CE,T2,1,4,3,0,3,1,3,1,1,0,2,-1,18,0,18,17.4,18,7,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:26:54,NIFTY,23416.4,1,B,-7.32,1.35,CE,T2,2,4,3,0,3,1,3,1,-1,1,1,-1,17,0,17,16.5,17,8,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:31:34,NIFTY,23421.55,1,B,-7.4,1.35,CE,T3,1,2,3,0,3,1,3,0,0,0,2,-1,14,0,14,13.7,14,5,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:36:15,NIFTY,23414.9,1,B,-7.32,1.35,CE,T2,3,2,3,0,3,1,3,0,1,1,1,-1,17,0,17,17.1,17,6,WATCH,at4+at6,0,0,WATCH,AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:41:15,NIFTY,23410.25,1,B,-7.24,1.35,CE,T2,1,4,3,0,2,1,3,0,-1,0,1,-1,13,0,13,12.2,13,8,WATCH,at2+at6,0,0,WATCH,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:45:56,NIFTY,23415.65,1,B,-7.49,1.36,CE,T2,1,4,3,0,3,1,3,0,0,0,1,-1,15,0,15,14.3,15,6,WATCH,at2,0,0,WATCH,AT2 no_price_confirm
+2026-09-21 12:50:36,NIFTY,23411.85,1,B,-7.32,1.35,CE,T2,1,4,3,0,2,1,3,0,-1,0,1,-1,13,0,13,12.2,13,6,WATCH,at2+at6,0,0,WATCH,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:55:17,NIFTY,23416.3,1,B,-7.4,1.34,CE,T2,1,4,3,0,3,1,3,0,0,0,1,-1,15,0,15,14.3,15,5,WATCH,at2+at6,0,0,WATCH,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 12:59:58,NIFTY,23413.35,1,B,-7.24,1.34,CE,T2,1,4,3,0,2,1,3,0,0,0,1,-1,14,0,14,13.2,14,6,WATCH,at2+at6,0,0,WATCH,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:04:38,NIFTY,23405.85,1,B,-7.16,1.35,CE,T2,1,4,3,0,1,2,3,0,-1,0,1,-1,13,0,13,12,13,6,WATCH,at2+at6,0,0,WATCH,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:09:39,NIFTY,23402.6,1,B,-7.4,1.35,PE,T3,3,0,3,1,0,2,-1,0,1,1,-1,-1,8,0,8,8,7,8,SKIP,at4+at6,0,0,SKIP,AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:14:39,NIFTY,23409,1,B,-100.0,1.32,PE,T3,3,0,3,1,0,2,-1,0,-1,1,-1,0,7,0,7,6.8,8,7,SKIP,at2+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:19:22,NIFTY,23421.65,1,B,-7.65,1.3,CE,T2,1,4,3,0,3,1,2,0,0,0,2,-1,15,0,15,14.6,15,2,WATCH,at2,0,0,WATCH,AT2 no_price_confirm
+2026-09-21 13:24:04,NIFTY,23426.35,1,B,-7.89,1.32,CE,T2,1,4,3,0,2,2,3,0,1,0,2,-1,17,0,17,16.3,17,3,ENTER,,0,0,LOG-ONLY,
+2026-09-21 13:29:05,NIFTY,23431.15,1,B,-7.97,1.33,PE,T3,3,0,3,1,0,2,-1,0,0,1,-2,-1,6,0,6,5.8,16,6,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:33:48,NIFTY,23432.6,1,B,-8.38,1.35,PE,T3,1,0,3,1,0,2,-1,-1,-1,0,-2,-1,1,0,1,-0.1,13,1,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:38:50,NIFTY,23433.2,1,B,-8.38,1.38,CE,,0,4,3,0,3,2,3,-1,1,-1,2,-1,15,0,15,,15,3,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-21 13:43:33,NIFTY,23425.9,1,B,-8.22,1.4,PE,T3,2,0,3,1,0,2,-1,-1,-1,1,-2,-1,3,0,3,2.6,10,3,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:48:15,NIFTY,23432.25,1,B,-8.22,1.4,PE,T3,3,0,3,1,0,2,-1,-1,1,1,-2,-1,6,0,6,5.6,10,6,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:52:57,NIFTY,23438.5,1,B,-8.46,1.4,PE,T3,2,0,3,1,0,2,-1,-1,-1,1,-2,-1,3,0,3,2.6,14,3,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 13:57:41,NIFTY,23449.6,1,B,-8.54,1.44,CE,T2,1,4,3,0,3,2,3,-1,1,0,2,-1,17,0,17,15.4,17,3,ENTER,,0,0,LOG-ONLY,
+2026-09-21 14:02:22,NIFTY,23464.5,1,B,-8.71,1.58,CE,T2,1,4,3,0,3,1,3,-1,1,0,2,-1,16,0,16,14.6,16,3,ENTER,,0,0,LOG-ONLY,
+2026-09-21 14:07:25,NIFTY,23458.8,1,B,-8.79,1.59,CE,T2,1,4,3,0,3,2,3,-1,-1,0,2,-1,15,0,15,13.5,15,4,WATCH,at2+at6,0,0,WATCH,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 14:12:07,NIFTY,23456.65,1,B,-8.46,1.59,PE,T3,2,0,3,1,0,2,-1,-1,0,1,-2,-1,4,0,4,3.6,14,4,SKIP,at2+at6+at7,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-21 14:16:51,NIFTY,23452.95,1,B,-8.3,1.57,CE,T2,1,4,3,0,3,2,3,-1,0,0,2,-1,16,0,16,14.5,16,2,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 14:21:34,NIFTY,23459.25,1,B,-8.3,1.56,PE,T3,2,0,3,1,0,2,-1,-1,-1,1,-2,-1,3,0,3,2.6,14,3,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 14:26:16,NIFTY,23454.35,1,B,-8.22,1.57,CE,T2,1,4,3,0,3,2,3,-1,0,0,2,-1,16,0,16,14.5,16,2,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 14:30:58,NIFTY,23443.5,1,B,-7.89,1.58,CE,T2,2,4,3,0,3,2,3,-1,-1,1,2,-1,17,0,17,16.2,17,3,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 14:35:41,NIFTY,23443,1,B,-7.81,1.56,PE,T3,1,0,3,1,0,2,-1,-1,1,0,-2,-1,3,0,3,1.9,14,3,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-21 14:40:26,NIFTY,23449.3,1,B,-7.81,1.52,CE,T3,1,2,3,0,3,2,3,-1,0,0,2,-1,14,0,14,12.5,14,1,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-21 14:45:07,NIFTY,23450.35,1,B,-8.22,1.52,CE,T2,1,4,3,0,3,2,3,-1,0,0,2,-1,16,0,16,14.5,16,2,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY

@@ -36,6 +36,8 @@ DERIVATION_INPUTS: Mapping[str, frozenset[str]] = {
     "spread_pct": frozenset({"bid", "ask"}),
     "ask_bid_ratio": frozenset({"bid_qty", "ask_qty"}),
     "iv": frozenset({"ltp", "spot"}),
+    "atm_greeks": frozenset({"ltp", "spot"}),
+    "atm_broker_greeks": frozenset({"iv_broker", "broker_greeks"}),
     "delta": frozenset({"ltp", "spot"}),
     "gamma": frozenset({"ltp", "spot"}),
     "theta": frozenset({"ltp", "spot"}),

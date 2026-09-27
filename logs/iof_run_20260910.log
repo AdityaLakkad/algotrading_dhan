@@ -1,0 +1,1212 @@
+HTTP Request: POST https://api.dhan.co/v2/optionchain/expirylist "HTTP/1.1 200 OK"
+{"degraded": ["oi_concentration_atm"], "event": "capability check", "level": "info", "outcome": "run_degraded", "timestamp": "2026-09-10T10:31:37.357770"}
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+{"event": "session inputs", "level": "info", "strike_step": 50.0, "timestamp": "2026-09-10T10:31:37.416214", "y_close": 23431.5}
+HTTP Request: POST https://api.dhan.co/v2/charts/historical "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/historical "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+{"base_late": true, "event": "iof baseline locked", "hv30": 7.664387065314804, "iv_base_ce": 10.53130975784753, "iv_base_pe": 9.20827772794389, "level": "info", "regime": "B", "timestamp": "2026-09-10T10:31:38.575231", "vix_base": 11.84, "vix_prev": 11.23, "y_high": 23571.55, "y_low": 23431.5}
+{"event": "session start", "expiry": "2026-09-15", "level": "info", "lot_size": 65, "session_id": "NIFTY-20260910-00b4c2ca", "stamp": "dbd38f61", "strategy": "iof", "timestamp": "2026-09-10T10:31:38.577824"}
+{"event": "poll cadence", "level": "info", "poll_interval_s": 280.0, "scan_every_min": 5.0, "timestamp": "2026-09-10T10:31:38.578027"}
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 10:31:42 spot=23427.95 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=13 disc=0 adj=13
+  PE: d1=2 d2=4 d3=3 d4=0 d5=1 d6=2 d7=-3 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  regime         B
+  tier           T3
+  side           CE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 10:36:22 spot=23429.55 verdict=watch ---
+  CE: d1=2 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=-3 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=13 disc=0 adj=13
+  regime         B
+  tier           T2
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 143.16, 't2': 176.81, 't3': 221.67, 'sl': 76.67, 'r': 21.63, 'spot_sl': 23523.27, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 10:41:03 spot=23441.0 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=1 d10=2 d11=0 d12=-1  raw=14 disc=0 adj=14
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=2 d9=-1 d10=2 d11=0 d12=-1  raw=6 disc=0 adj=6
+  regime         B
+  tier           T3
+  side           CE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 10:45:43 spot=23446.35 verdict=skip ---
+  CE: d1=2 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=2 d10=2 d11=0 d12=-1  raw=14 disc=0 adj=14
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=2 d9=-2 d10=2 d11=0 d12=-1  raw=6 disc=0 adj=6 hard_skips=['d9_bearish_candles']
+  regime         B
+  tier           T3
+  side           CE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 10:50:23 spot=23422.85 verdict=watch ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=2 d9=-1 d10=2 d11=0 d12=-1  raw=11 disc=0 adj=11
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=-3 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=13 disc=0 adj=13
+  regime         B
+  tier           T2
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 125.88, 't2': 160.7, 't3': 207.13, 'sl': 61.97, 'r': 17.48, 'spot_sl': 23516.54, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 10:55:04 spot=23411.05 verdict=watch ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=2 d9=-2 d10=2 d11=0 d12=-1  raw=10 disc=0 adj=10 hard_skips=['d9_bearish_candles']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=2 d6=2 d7=-3 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=14 disc=0 adj=14
+  regime         B
+  tier           T2
+  side           PE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 129.44, 't2': 163.82, 't3': 209.66, 'sl': 65.21, 'r': 18.39, 'spot_sl': 23504.69, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 10:59:44 spot=23409.4 verdict=skip ---
+  CE: d1=4 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=2 d9=-2 d10=2 d11=0 d12=-1  raw=11 disc=0 adj=11 hard_skips=['d9_bearish_candles']
+  PE: d1=2 d2=2 d3=3 d4=0 d5=2 d6=2 d7=-3 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=11 disc=0 adj=11
+  regime         B
+  tier           T2
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:04:25 spot=23420.7 verdict=watch ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=2 d9=0 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=-3 d8=2 d9=1 d10=2 d11=0 d12=-1  raw=14 disc=0 adj=14
+  regime         B
+  tier           T2
+  side           PE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 127.04, 't2': 161.79, 't3': 208.13, 'sl': 62.95, 'r': 17.75, 'spot_sl': 23514.38, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:09:07 spot=23418.2 verdict=watch ---
+  CE: d1=4 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=2 d9=1 d10=2 d11=0 d12=-1  raw=14 disc=0 adj=14
+  PE: d1=1 d2=4 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=2 d9=-1 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8
+  regime         B
+  tier           T2
+  side           CE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 199.58, 't2': 234.33, 't3': 280.66, 'sl': 119.54, 'r': 33.71, 'spot_sl': 23324.53, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:13:48 spot=23432.75 verdict=watch ---
+  CE: d1=4 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=1 d10=2 d11=0 d12=-1  raw=15 disc=0 adj=15
+  PE: d1=0 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=2 d9=0 d10=0 d11=0 d12=-1  raw=3 disc=0 adj=3 hard_skips=['d1_iv_crush']
+  regime         B
+  tier           T2
+  side           CE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 176.56, 't2': 209.87, 't3': 254.28, 'sl': 103.08, 'r': 29.07, 'spot_sl': 23339.02, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:18:29 spot=23441.1 verdict=skip ---
+  CE: d1=2 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=1 d10=2 d11=0 d12=-1  raw=13 disc=0 adj=13
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=2 d9=-1 d10=1 d11=0 d12=-1  raw=4 disc=0 adj=4
+  regime         B
+  tier           T3
+  side           CE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:23:10 spot=23435.75 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=-1 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=2 d9=-1 d10=1 d11=0 d12=-1  raw=4 disc=0 adj=4
+  regime         B
+  tier           T3
+  side           CE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:27:51 spot=23427.35 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=2 d9=-2 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8 hard_skips=['d9_bearish_candles']
+  PE: d1=1 d2=2 d3=3 d4=0 d5=1 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8
+  regime         B
+  tier           T3
+  side           PE
+  adj            8
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:32:32 spot=23425.0 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=1 d9=-2 d10=2 d11=0 d12=-1  raw=9 disc=0 adj=9 hard_skips=['d9_bearish_candles']
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=1 d9=1 d10=2 d11=0 d12=-1  raw=7 disc=0 adj=7
+  regime         B
+  tier           T3
+  side           PE
+  adj            7
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:37:13 spot=23420.75 verdict=watch ---
+  CE: d1=4 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=1 d9=0 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=1 d9=1 d10=1 d11=0 d12=-1  raw=5 disc=0 adj=5
+  regime         B
+  tier           T2
+  side           CE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 199.18, 't2': 233.66, 't3': 279.64, 'sl': 119.5, 'r': 33.7, 'spot_sl': 23327.07, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:41:54 spot=23412.45 verdict=watch ---
+  CE: d1=4 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=1 d9=0 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=1 d2=4 d3=3 d4=0 d5=1 d6=2 d7=-3 d8=1 d9=0 d10=1 d11=0 d12=-1  raw=9 disc=0 adj=9
+  regime         B
+  tier           T2
+  side           CE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 195.73, 't2': 230.1, 't3': 275.93, 'sl': 116.92, 'r': 32.98, 'spot_sl': 23318.8, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:46:36 spot=23426.1 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=1 d9=0 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=0 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=1 d9=0 d10=0 d11=0 d12=-1  raw=2 disc=0 adj=2 hard_skips=['d1_iv_crush']
+  regime         B
+  tier           T3
+  side           CE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:51:16 spot=23434.5 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=1 d9=1 d10=2 d11=0 d12=-1  raw=13 disc=0 adj=13
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=1 d9=-1 d10=1 d11=0 d12=-1  raw=3 disc=0 adj=3
+  regime         B
+  tier           T3
+  side           CE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 11:55:57 spot=23430.7 verdict=skip ---
+  CE: d1=2 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=1 d9=1 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=1 d9=0 d10=1 d11=0 d12=-1  raw=4 disc=0 adj=4
+  regime         B
+  tier           T3
+  side           CE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:00:38 spot=23441.9 verdict=watch ---
+  CE: d1=4 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=1 d9=1 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=3 d8=1 d9=-2 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8
+  regime         B
+  tier           T2
+  side           CE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 170.31, 't2': 197.56, 't3': 238.44, 'sl': 106.28, 'r': 29.97, 'spot_sl': 23348.13, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:05:20 spot=23446.15 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=1 d9=1 d10=2 d11=0 d12=-1  raw=11 disc=0 adj=11
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=3 d8=1 d9=-1 d10=1 d11=0 d12=-1  raw=9 disc=0 adj=9
+  regime         B
+  tier           T3
+  side           CE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:10:02 spot=23439.15 verdict=skip ---
+  CE: d1=2 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=1 d9=-1 d10=2 d11=0 d12=-1  raw=8 disc=0 adj=8
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=1 d9=0 d10=1 d11=0 d12=-1  raw=9 disc=0 adj=9
+  regime         B
+  tier           T3
+  side           PE
+  adj            9
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:14:42 spot=23457.3 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=1 d9=-1 d10=1 d11=1 d12=-1  raw=6 disc=0 adj=6
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=1 d9=0 d10=2 d11=-1 d12=-1  raw=11 disc=0 adj=11
+  regime         B
+  tier           T3
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:19:23 spot=23464.45 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=1 d9=0 d10=1 d11=1 d12=-1  raw=7 disc=0 adj=7
+  PE: d1=4 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=1 d9=-1 d10=2 d11=-1 d12=-1  raw=11 disc=0 adj=11
+  regime         B
+  tier           T2
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:24:03 spot=23461.0 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=1 d9=1 d10=0 d11=1 d12=-1  raw=6 disc=0 adj=6 hard_skips=['d1_iv_crush']
+  PE: d1=4 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=1 d9=0 d10=2 d11=-1 d12=-1  raw=12 disc=0 adj=12
+  regime         B
+  tier           T2
+  side           PE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 115.35, 't2': 145.35, 't3': 185.35, 'sl': 66.57, 'r': 18.78, 'spot_sl': 23554.84, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:28:44 spot=23460.45 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=1 d9=0 d10=1 d11=1 d12=-1  raw=7 disc=0 adj=7
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=1 d9=1 d10=2 d11=-1 d12=-1  raw=12 disc=0 adj=12
+  regime         B
+  tier           T3
+  side           PE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:33:25 spot=23456.2 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=0 d9=0 d10=1 d11=1 d12=-1  raw=6 disc=0 adj=6
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=0 d10=2 d11=-1 d12=-1  raw=10 disc=0 adj=10
+  regime         B
+  tier           T3
+  side           PE
+  adj            10
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:38:06 spot=23441.9 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=-1 d10=1 d11=0 d12=-1  raw=5 disc=0 adj=5
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=1 d10=1 d11=0 d12=-1  raw=9 disc=0 adj=9
+  regime         B
+  tier           T3
+  side           PE
+  adj            9
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:42:46 spot=23453.45 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=0 d9=0 d10=1 d11=0 d12=-1  raw=5 disc=0 adj=5
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=1 d10=2 d11=0 d12=-1  raw=12 disc=0 adj=12
+  regime         B
+  tier           T3
+  side           PE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6', 'AT7']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:47:28 spot=23450.75 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=0 d9=1 d10=0 d11=0 d12=-1  raw=4 disc=0 adj=4 hard_skips=['d1_iv_crush']
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=-1 d10=2 d11=0 d12=-1  raw=9 disc=0 adj=9
+  regime         B
+  tier           T3
+  side           PE
+  adj            9
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:52:09 spot=23459.35 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=0 d9=-1 d10=0 d11=1 d12=-1  raw=3 disc=0 adj=3 hard_skips=['d1_iv_crush']
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=0 d10=2 d11=-1 d12=-1  raw=10 disc=0 adj=10
+  regime         B
+  tier           T3
+  side           PE
+  adj            10
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 12:56:49 spot=23444.75 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=0 d10=0 d11=0 d12=-1  raw=4 disc=0 adj=4 hard_skips=['d1_iv_crush']
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=1 d10=2 d11=0 d12=-1  raw=11 disc=0 adj=11
+  regime         B
+  tier           T3
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:01:30 spot=23433.3 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=-1 d10=0 d11=0 d12=-1  raw=3 disc=0 adj=3 hard_skips=['d1_iv_crush']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=2 d8=0 d9=1 d10=2 d11=0 d12=-1  raw=17 disc=0 adj=17
+  regime         B
+  tier           T2
+  side           PE
+  adj            17
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 127.05, 't2': 157.05, 't3': 197.05, 'sl': 75.7, 'r': 21.35, 'spot_sl': 23527.03, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:06:10 spot=23430.1 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=0 d10=0 d11=0 d12=-1  raw=4 disc=0 adj=4 hard_skips=['d1_iv_crush']
+  PE: d1=4 d2=4 d3=3 d4=0 d5=2 d6=2 d7=2 d8=0 d9=1 d10=2 d11=0 d12=-1  raw=19 disc=0 adj=19
+  regime         B
+  tier           T1
+  side           PE
+  adj            19
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 130.65, 't2': 160.65, 't3': 200.65, 'sl': 78.51, 'r': 22.14, 'spot_sl': 23523.82, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:10:50 spot=23438.65 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=-1 d10=0 d11=0 d12=-1  raw=3 disc=0 adj=3 hard_skips=['d1_iv_crush']
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=0 d10=2 d11=0 d12=-1  raw=11 disc=0 adj=11
+  regime         B
+  tier           T3
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:15:31 spot=23442.75 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=1 d10=0 d11=0 d12=-1  raw=5 disc=0 adj=5 hard_skips=['d1_iv_crush']
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=-1 d10=2 d11=0 d12=-1  raw=10 disc=0 adj=10
+  regime         B
+  tier           T3
+  side           PE
+  adj            10
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:20:11 spot=23437.2 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=-1 d10=0 d11=0 d12=-1  raw=3 disc=0 adj=3 hard_skips=['d1_iv_crush']
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=0 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8
+  regime         B
+  tier           T3
+  side           PE
+  adj            8
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:24:52 spot=23438.75 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=-1 d10=0 d11=0 d12=-1  raw=3 disc=0 adj=3 hard_skips=['d1_iv_crush']
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=0 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8
+  regime         B
+  tier           T3
+  side           PE
+  adj            8
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:29:33 spot=23432.35 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=0 d9=0 d10=0 d11=0 d12=-1  raw=4 disc=0 adj=4 hard_skips=['d1_iv_crush']
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=0 d9=1 d10=2 d11=0 d12=-1  raw=11 disc=0 adj=11
+  regime         B
+  tier           T3
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:34:14 spot=23430.15 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=-1 d10=-1 d11=0 d12=-1  raw=1 disc=0 adj=1 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=2 d8=-1 d9=1 d10=1 d11=0 d12=-1  raw=15 disc=0 adj=15
+  regime         B
+  tier           T2
+  side           PE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 127.9, 't2': 157.9, 't3': 197.9, 'sl': 76.36, 'r': 21.54, 'spot_sl': 23523.87, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:38:54 spot=23435.85 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=-2 d10=-1 d11=0 d12=-1  raw=0 disc=0 adj=0 hard_skips=['d1_iv_crush', 'd9_bearish_candles', 'd10_greeks_hostile']
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=-1 d9=1 d10=0 d11=0 d12=-1  raw=7 disc=0 adj=7
+  regime         B
+  tier           T3
+  side           PE
+  adj            7
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:43:34 spot=23440.6 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=0 d10=-1 d11=0 d12=-1  raw=2 disc=0 adj=2 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=-1 d9=-1 d10=1 d11=0 d12=-1  raw=7 disc=0 adj=7
+  regime         B
+  tier           T3
+  side           PE
+  adj            7
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:48:16 spot=23432.95 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=1 d10=-1 d11=0 d12=-1  raw=3 disc=0 adj=3 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=0 d6=2 d7=2 d8=-1 d9=0 d10=1 d11=0 d12=-1  raw=13 disc=0 adj=13
+  regime         B
+  tier           T2
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE(body)', 't1': 126.15, 't2': 156.15, 't3': 196.15, 'sl': 75.0, 'r': 21.15, 'spot_sl': 23526.68, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:52:57 spot=23435.3 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=-1 d10=-1 d11=0 d12=-1  raw=1 disc=0 adj=1 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=1 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=-1 d9=1 d10=0 d11=0 d12=-1  raw=7 disc=0 adj=7
+  regime         B
+  tier           T3
+  side           PE
+  adj            7
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 13:57:37 spot=23424.4 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=0 d10=-1 d11=0 d12=-1  raw=1 disc=0 adj=1 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=0 d6=2 d7=2 d8=-1 d9=0 d10=1 d11=0 d12=-1  raw=13 disc=0 adj=13
+  regime         B
+  tier           T2
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE(body)', 't1': 108.2, 't2': 138.2, 't3': 178.2, 'sl': 61.0, 'r': 17.2, 'spot_sl': 23518.1, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:02:19 spot=23424.95 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-1 d10=-1 d11=0 d12=-1  raw=0 disc=0 adj=0 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=0 d3=3 d4=0 d5=0 d6=2 d7=2 d8=-1 d9=1 d10=1 d11=0 d12=-1  raw=10 disc=0 adj=10
+  regime         B
+  tier           T3
+  side           PE
+  adj            10
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:07:00 spot=23421.65 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-2 d10=-1 d11=0 d12=-1  raw=-1 disc=0 adj=-1 hard_skips=['d1_iv_crush', 'd9_bearish_candles', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=2 d10=1 d11=0 d12=-1  raw=17 disc=0 adj=17
+  regime         B
+  tier           T2
+  side           PE
+  adj            17
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 109.15, 't2': 139.15, 't3': 179.15, 'sl': 61.74, 'r': 17.41, 'spot_sl': 23515.34, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:11:41 spot=23417.5 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-1 d10=-1 d11=0 d12=-1  raw=0 disc=0 adj=0 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=2 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=1 d10=1 d11=0 d12=-1  raw=14 disc=0 adj=14
+  regime         B
+  tier           T2
+  side           PE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 110.35, 't2': 140.35, 't3': 180.35, 'sl': 62.67, 'r': 17.68, 'spot_sl': 23511.17, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:16:23 spot=23414.2 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=0 d10=-1 d11=0 d12=-1  raw=1 disc=0 adj=1 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=4 d2=2 d3=3 d4=0 d5=2 d6=2 d7=3 d8=-1 d9=1 d10=1 d11=0 d12=-1  raw=16 disc=0 adj=16
+  regime         B
+  tier           T2
+  side           PE
+  adj            16
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 113.2, 't2': 143.2, 't3': 183.2, 'sl': 64.9, 'r': 18.3, 'spot_sl': 23507.86, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:21:04 spot=23420.5 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-1 d10=-1 d11=0 d12=-1  raw=0 disc=0 adj=0 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=2 d2=2 d3=3 d4=0 d5=0 d6=2 d7=3 d8=-1 d9=2 d10=1 d11=0 d12=-1  raw=13 disc=0 adj=13
+  regime         B
+  tier           T2
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE(body)', 't1': 108.25, 't2': 138.25, 't3': 178.25, 'sl': 61.04, 'r': 17.21, 'spot_sl': 23514.18, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:25:46 spot=23426.6 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=0 d10=-1 d11=0 d12=-1  raw=2 disc=0 adj=2 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=-1 d10=1 d11=0 d12=-1  raw=14 disc=0 adj=14
+  regime         B
+  tier           T2
+  side           PE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 129.2, 't2': 159.2, 't3': 199.2, 'sl': 77.38, 'r': 21.82, 'spot_sl': 23520.31, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:30:27 spot=23420.25 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=1 d10=-1 d11=0 d12=-1  raw=2 disc=0 adj=2 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=2 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=0 d10=1 d11=0 d12=-1  raw=13 disc=0 adj=13
+  regime         B
+  tier           T2
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE(body)', 't1': 109.8, 't2': 139.8, 't3': 179.8, 'sl': 62.24, 'r': 17.56, 'spot_sl': 23513.93, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:35:09 spot=23414.7 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-1 d10=-1 d11=0 d12=-1  raw=0 disc=0 adj=0 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=4 d2=2 d3=3 d4=0 d5=2 d6=2 d7=3 d8=-1 d9=1 d10=1 d11=0 d12=-1  raw=16 disc=0 adj=16
+  regime         B
+  tier           T2
+  side           PE
+  adj            16
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 113.05, 't2': 143.05, 't3': 183.05, 'sl': 64.78, 'r': 18.27, 'spot_sl': 23508.36, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:39:50 spot=23405.6 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-1 d10=-1 d11=-1 d12=-1  raw=-1 disc=0 adj=-1 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=2 d6=2 d7=3 d8=-1 d9=1 d10=1 d11=1 d12=-1  raw=18 disc=0 adj=18
+  regime         B
+  tier           T2
+  side           PE
+  adj            18
+  live           False
+  lots           0
+  anti_traps     ['AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 115.2, 't2': 145.2, 't3': 185.2, 'sl': 66.46, 'r': 18.74, 'spot_sl': 23499.22, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:44:32 spot=23415.1 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-2 d10=-1 d11=0 d12=-1  raw=-1 disc=0 adj=-1 hard_skips=['d1_iv_crush', 'd9_bearish_candles', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=1 d10=1 d11=0 d12=-1  raw=16 disc=0 adj=16
+  regime         B
+  tier           T2
+  side           PE
+  adj            16
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 110.25, 't2': 140.25, 't3': 180.25, 'sl': 62.59, 'r': 17.66, 'spot_sl': 23508.76, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:49:12 spot=23421.95 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=0 d10=-1 d11=0 d12=-1  raw=1 disc=0 adj=1 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=3 d8=-1 d9=-1 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8
+  regime         B
+  tier           T3
+  side           PE
+  adj            8
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:53:53 spot=23426.05 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=0 d10=-1 d11=0 d12=-1  raw=2 disc=0 adj=2 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=-2 d10=1 d11=0 d12=-1  raw=13 disc=0 adj=13 hard_skips=['d9_bearish_candles']
+  regime         B
+  tier           None
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 14:58:33 spot=23415.55 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=-1 d9=-1 d10=-1 d11=0 d12=-1  raw=0 disc=0 adj=0 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=2 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=0 d10=1 d11=0 d12=-1  raw=13 disc=0 adj=13
+  regime         B
+  tier           T2
+  side           PE
+  adj            13
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 110.5, 't2': 140.5, 't3': 180.5, 'sl': 62.79, 'r': 17.71, 'spot_sl': 23509.21, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 15:03:15 spot=23391.65 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=-2 d10=-1 d11=-1 d12=-1  raw=-1 disc=0 adj=-1 hard_skips=['d1_iv_crush', 'd9_bearish_candles', 'd10_greeks_hostile']
+  PE: d1=4 d2=4 d3=3 d4=0 d5=3 d6=2 d7=3 d8=-1 d9=1 d10=1 d11=1 d12=-1  raw=20 disc=0 adj=20
+  regime         B
+  tier           T1
+  side           PE
+  adj            20
+  live           False
+  lots           0
+  anti_traps     ['AT4', 'AT6', 'AT7']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 123.3, 't2': 153.3, 't3': 193.3, 'sl': 72.77, 'r': 20.53, 'spot_sl': 23485.22, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 15:07:57 spot=23383.85 verdict=enter ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=-2 d10=-1 d11=-1 d12=-1  raw=-1 disc=0 adj=-1 hard_skips=['d1_iv_crush', 'd9_bearish_candles', 'd10_greeks_hostile']
+  PE: d1=1 d2=4 d3=3 d4=0 d5=3 d6=2 d7=3 d8=-1 d9=2 d10=0 d11=1 d12=-1  raw=17 disc=0 adj=17
+  regime         B
+  tier           T2
+  side           PE
+  adj            17
+  live           False
+  lots           0
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 122.6, 't2': 152.6, 't3': 192.6, 'sl': 72.23, 'r': 20.37, 'spot_sl': 23477.39, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 15:12:38 spot=23386.0 verdict=enter ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=0 d10=-1 d11=-1 d12=-1  raw=1 disc=0 adj=1 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=2 d2=4 d3=3 d4=0 d5=3 d6=2 d7=3 d8=-1 d9=-1 d10=1 d11=1 d12=-1  raw=16 disc=0 adj=16
+  regime         B
+  tier           T2
+  side           PE
+  adj            16
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT6', 'AT7']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE', 't1': 124.9, 't2': 154.9, 't3': 194.9, 'sl': 74.02, 'r': 20.88, 'spot_sl': 23479.54, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 15:17:19 spot=23389.25 verdict=watch ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=-1 d10=-1 d11=-1 d12=-1  raw=0 disc=0 adj=0 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  PE: d1=3 d2=4 d3=3 d4=0 d5=3 d6=2 d7=3 d8=-1 d9=0 d10=1 d11=1 d12=-1  raw=18 disc=0 adj=18
+  regime         B
+  tier           T2
+  side           PE
+  adj            18
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'CANDLE(body)', 't1': 122.35, 't2': 152.35, 't3': 192.35, 'sl': 72.03, 'r': 20.32, 'spot_sl': 23482.81, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 15:22:00 spot=23389.25 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=0 d10=0 d11=-1 d12=-1  raw=3 disc=0 adj=3
+  PE: d1=0 d2=4 d3=3 d4=0 d5=2 d6=2 d7=3 d8=-1 d9=0 d10=-1 d11=1 d12=-1  raw=12 disc=0 adj=12 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  regime         B
+  tier           T3
+  side           CE
+  adj            3
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 15:26:40 spot=23389.25 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=-1 d9=1 d10=0 d11=-1 d12=-1  raw=4 disc=0 adj=4
+  PE: d1=0 d2=4 d3=3 d4=0 d5=1 d6=2 d7=3 d8=-1 d9=-1 d10=-1 d11=1 d12=-1  raw=10 disc=0 adj=10 hard_skips=['d1_iv_crush', 'd10_greeks_hostile']
+  regime         B
+  tier           T3
+  side           CE
+  adj            4
+  live           False
+  lots           0
+  anti_traps     ['AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+  signal log         /Users/aditya.lakkad/personal/algotrading_dhan/logs/iof_signals_20260910.csv
+{"capability": "run_degraded", "cards_persisted": 64, "config_stamp": "dbd38f61", "degraded_inputs": ["oi_concentration_atm"], "event": "session end", "fills_recorded": 0, "iterations": 64, "kill_file_trips": 0, "level": "info", "orders_placed": 0, "orders_refused": 0, "session_id": "NIFTY-20260910-00b4c2ca", "strategy": "iof", "timestamp": "2026-09-10T15:31:21.159123", "verdicts": {"enter": 2, "skip": 35, "watch": 27}, "version": "2.0.1"}
+
+SESSION SUMMARY
+  session_id         NIFTY-20260910-00b4c2ca
+  strategy           iof
+  config_stamp       dbd38f61
+  capability         run_degraded
+  iterations         64
+  cards_persisted    64
+  verdicts           {'skip': 35, 'watch': 27, 'enter': 2}
+  orders_placed      0
+  orders_refused     0
+  fills_recorded     0
+  kill_file_trips    0
+  cards in DB        64
+  verdicts in DB     {'enter': 2, 'skip': 35, 'watch': 27}
+  orders in DB       0
+  fills in DB        0
+  position rows      0
+  latency (ms)
+    tick_to_decision_ms    n=64   p50=10 p95=10 max=12.49

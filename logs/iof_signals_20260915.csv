@@ -1,0 +1,69 @@
+ts_ist,index,spot,dte,regime,vix_chg,pcr,chosen_side,tier,d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,raw,cluster_disc,adj,weighted_adj,ce_adj,pe_adj,verdict,anti_traps,live,lots,decision,reasons
+2026-09-15 09:54:45,NIFTY,23413.15,0,B,6.53,0.74,PE,T3,3,0,3,0,0,2,-3,3,1,1,0,-1,9,0,9,6.9,12,9,SKIP,at3+at4+at6,0,0,SKIP,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 09:59:26,NIFTY,23391.8,0,B,7.46,0.68,PE,T2,5,0,3,0,0,2,-3,3,1,1,0,-1,11,-1,10,8.1,14,10,SKIP,at3+at4+at6,0,0,SKIP,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 10:04:07,NIFTY,23375.8,0,B,8.14,0.68,PE,T2,4,0,3,0,0,1,-3,3,1,1,0,-1,9,0,9,7,14,9,SKIP,at3+at4+at6,0,0,SKIP,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 10:08:48,NIFTY,23381.3,0,B,8.22,0.69,CE,T2,5,0,3,1,0,2,3,3,-1,1,0,-1,16,-1,15,17.6,15,10,WATCH,at2+at3+at4+at6,0,0,WATCH,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 10:13:28,NIFTY,23397.45,0,B,7.63,0.67,CE,T2,5,0,3,1,0,2,3,3,-2,1,0,-1,15,-1,14,16.8,14,9,WATCH,at2+at3+at4+at6,0,0,WATCH,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 10:18:09,NIFTY,23385.85,0,B,8.39,0.68,CE,T2,5,0,3,1,0,2,3,3,-1,1,0,-1,16,-1,15,17.6,15,6,WATCH,at2+at3+at4+at6+at7,0,0,WATCH,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-15 10:22:50,NIFTY,23385.1,0,B,8.31,0.68,CE,T2,5,0,3,1,0,2,3,3,0,1,0,-1,17,-1,16,18.5,16,8,WATCH,at2+at3+at4+at6+at7,0,0,WATCH,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-15 10:27:31,NIFTY,23380.85,0,B,8.14,0.68,CE,T2,5,0,3,1,0,2,3,3,-1,1,0,-1,16,-1,15,17.6,15,5,WATCH,at2+at3+at4+at6,0,0,WATCH,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 10:32:11,NIFTY,23361.95,0,B,8.05,0.65,PE,T3,1,0,3,0,0,2,-3,2,1,0,1,-1,6,0,6,2.9,13,6,SKIP,at6+at7,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-15 10:36:52,NIFTY,23372.35,0,B,8.31,0.64,CE,T2,4,0,3,1,0,1,3,2,0,1,-1,-1,13,0,13,16,13,8,WATCH,at2+at4+at6+at7,0,0,WATCH,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-15 10:41:33,NIFTY,23365.5,0,B,8.22,0.64,CE,T2,5,0,3,1,0,2,3,2,1,1,-1,-1,16,0,16,19,16,7,WATCH,at4+at6,0,0,WATCH,AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 10:46:14,NIFTY,23349.45,0,B,7.97,0.63,CE,T3,3,0,3,1,0,2,1,2,-2,1,-1,-1,9,0,9,10.4,9,8,SKIP,at2+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 10:50:54,NIFTY,23347.15,0,B,8.31,0.62,PE,T3,3,0,3,0,0,2,-3,2,1,1,1,-1,9,0,9,8.1,9,9,SKIP,at4+at6+at7,0,0,SKIP,AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-15 10:55:35,NIFTY,23332.25,0,B,8.73,0.59,PE,T2,3,4,3,0,1,2,-3,2,1,1,1,-1,14,0,14,12.3,14,14,WATCH,at4+at6,0,0,WATCH,AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 11:00:16,NIFTY,23338.3,0,B,8.81,0.59,CE,T2,4,0,3,1,0,2,3,2,0,1,-1,-1,14,0,14,15.9,14,4,WATCH,at2+at4+at6,0,0,WATCH,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 11:04:57,NIFTY,23359.1,0,B,8.22,0.59,PE,T3,1,0,3,0,0,2,3,2,-1,0,1,-1,10,0,10,11.1,8,10,SKIP,at2+at6+at7,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-15 12:46:55,NIFTY,23316.5,0,B,8.56,0.63,CE,T3,1,0,3,1,0,1,-1,0,-1,0,-2,-1,1,0,1,2.4,1,8,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 12:51:36,NIFTY,23333.75,0,B,8.31,0.63,PE,,0,0,3,0,0,2,3,0,-1,-1,1,-1,6,0,6,,2,6,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 12:56:16,NIFTY,23323.8,0,B,8.39,0.64,PE,,0,0,3,0,0,2,3,0,0,-1,1,-1,7,0,7,,1,7,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:00:58,NIFTY,23310.4,0,B,8.56,0.62,PE,,0,0,3,0,0,2,3,0,1,-1,1,-1,8,0,8,,0,8,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:05:40,NIFTY,23311.7,0,B,8.64,0.61,PE,,0,0,3,0,0,2,3,0,1,-1,1,-1,8,0,8,,0,8,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:10:21,NIFTY,23306.85,0,B,8.9,0.61,PE,,0,0,3,0,0,2,3,0,0,-1,1,-1,7,0,7,,0,7,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:15:01,NIFTY,23295.2,0,B,8.98,0.61,PE,,0,0,3,0,0,2,3,0,1,-1,1,-1,8,0,8,,-1,8,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:19:42,NIFTY,23299.35,0,B,9.24,0.6,PE,,0,0,3,0,0,2,3,0,1,-1,1,-1,8,0,8,,-1,8,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:24:23,NIFTY,23287.55,0,B,-100.0,0.6,PE,,0,0,3,0,0,2,3,0,1,-1,1,0,9,0,9,,1,9,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:29:03,NIFTY,23289,0,B,9.83,0.6,PE,,0,0,3,0,0,2,3,0,1,-1,1,-1,8,0,8,,-1,8,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:33:45,NIFTY,23270.4,0,B,10.25,0.56,PE,,0,0,3,0,0,2,3,-1,1,-1,1,-1,7,0,7,,-2,7,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:38:25,NIFTY,23271.5,0,B,10.0,0.58,PE,,0,0,3,0,0,2,3,-1,1,-1,1,-1,7,0,7,,-3,7,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:43:06,NIFTY,23257.6,0,B,10.93,0.56,PE,,0,0,3,0,0,2,3,-1,1,-1,1,-1,7,0,7,,-1,7,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 13:47:47,NIFTY,23266.45,0,B,10.93,0.58,CE,T3,1,0,3,1,0,1,-1,-1,-1,0,-2,-1,0,0,0,1.1,0,7,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 13:52:27,NIFTY,23271.65,0,B,10.51,0.59,CE,T3,1,0,3,1,0,1,-1,-1,0,0,-2,-1,1,0,1,1.9,1,5,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 13:57:08,NIFTY,23268.15,0,B,10.51,0.59,CE,T2,4,0,3,1,0,1,-1,-1,1,1,-2,-1,6,0,6,8,6,6,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:01:49,NIFTY,23269.25,0,B,10.51,0.59,CE,T3,2,0,3,1,0,1,-1,-1,1,1,-2,-1,4,0,4,5.6,4,6,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:06:30,NIFTY,23272.25,0,B,10.59,0.59,PE,T3,1,0,3,0,0,2,3,-1,1,0,1,-1,9,0,9,8.1,0,9,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:11:11,NIFTY,23245.2,0,B,10.76,0.58,PE,,0,2,3,0,3,2,3,-1,1,-1,1,-1,12,0,12,,-2,12,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-15 14:15:52,NIFTY,23208.2,0,B,12.29,0.51,PE,T2,2,4,3,0,3,2,3,-1,1,1,2,-1,19,0,19,16.6,4,19,ENTER,at7,0,0,LOG-ONLY,AT7 premium_dislocation
+2026-09-15 14:20:32,NIFTY,23207.95,0,B,12.46,0.49,PE,T2,3,2,3,0,3,2,3,-1,1,1,2,-1,18,0,18,16,5,18,ENTER,at6+at7,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-15 14:25:13,NIFTY,23209.65,0,B,11.95,0.5,PE,T2,3,4,3,0,3,2,3,-1,-1,1,2,-1,18,0,18,16.4,6,18,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:29:54,NIFTY,23203.55,0,B,12.12,0.5,PE,T2,3,4,3,0,3,2,3,-1,-1,1,2,-1,18,0,18,16.4,6,18,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:34:35,NIFTY,23210.75,0,B,12.12,0.51,PE,T1,5,4,3,0,3,2,3,-1,0,1,2,-1,21,0,21,19.6,7,21,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:39:15,NIFTY,23220.3,0,B,12.12,0.51,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,20.3,7,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:43:56,NIFTY,23217.1,0,B,12.46,0.53,PE,T1,5,4,3,0,3,2,3,-1,0,1,2,-1,21,0,21,19.6,7,21,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-15 14:58:44,NIFTY,23181.45,0,B,13.98,0.55,PE,T2,4,2,3,0,3,1,3,-1,-2,1,2,-1,15,0,15,14,7,15,WATCH,at2+at6,0,0,WATCH,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+
+
+image: gitlab.minix:5050/adityalakkad/public-docker-images:mnx-redhat-env
+ 
+stages:
+  - build
+
+variables:
+  PROJECT_PATH: "asg/s2_auto"
+
+build_binary:
+  stage: build
+  script:
+    - echo "Running build.sh..."
+    - chmod +x build.sh
+    - ./build.sh
+    
+    - echo "Deploying qty.txt via secure-config-deploy.sh..."
+    - /MinixNAS/devops/gitlab_configs/secure-deploy.sh "${PROJECT_PATH}" "deploy/" "s2AutoSsevBin" "devops" "7722"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - build.sh
+  tags:
+    - CPPLiveRunner_Ayush

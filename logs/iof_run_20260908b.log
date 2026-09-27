@@ -1,0 +1,16 @@
+HTTP Request: POST https://api.dhan.co/v2/optionchain/expirylist "HTTP/1.1 200 OK"
+{"degraded": ["oi_concentration_atm"], "event": "capability check", "level": "info", "outcome": "run_degraded", "timestamp": "2026-09-08T11:34:34.212697"}
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+{"event": "session inputs", "level": "info", "strike_step": 50.0, "timestamp": "2026-09-08T11:34:34.283306", "y_close": 23779.15}
+HTTP Request: POST https://api.dhan.co/v2/charts/historical "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/historical "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+{"base_late": true, "event": "iof baseline locked", "hv30": 7.91861638833143, "iv_base_ce": 16.226235691733244, "iv_base_pe": 11.818786741994762, "level": "info", "regime": "B", "timestamp": "2026-09-08T11:34:34.697053", "vix_base": 11.2, "vix_prev": 11.16, "y_high": 23890.0, "y_low": 23737.9}
+{"event": "session start", "expiry": "2026-09-08", "level": "info", "lot_size": 65, "session_id": "NIFTY-20260908-faa5c0a4", "stamp": "dbd38f61", "strategy": "iof", "timestamp": "2026-09-08T11:34:34.699184"}
+{"event": "poll cadence", "level": "info", "poll_interval_s": 280.0, "scan_every_min": 5.0, "timestamp": "2026-09-08T11:34:34.699472"}
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "

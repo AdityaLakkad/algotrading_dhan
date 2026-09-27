@@ -1,0 +1,56 @@
+ts_ist,index,spot,dte,regime,vix_chg,pcr,chosen_side,tier,d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,raw,cluster_disc,adj,weighted_adj,ce_adj,pe_adj,verdict,anti_traps,live,lots,decision,reasons
+2026-09-24 12:19:17,NIFTY,23197.15,5,B,3.73,0.75,PE,T2,2,2,3,0,3,2,2,1,1,AT62,2,-1,19,0,19,17.9,6,19,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 12:23:58,NIFTY,23191.6,5,B,4.18,0.75,PE,T2,2,2,3,0,3,2,2,1,-1,2,2,-1,17,0,17,16.1,8,17,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm |  kinetic_fail: LOG-ONLY
+2026-09-24 12:28:39,NIFTY,23189.55,5,B,4.0,0.74,PE,T2,1,4,3,0,3,2,2,1,0,1,2,-1,18,0,18,16.5,8,18,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 12:33:20,NIFTY,23179.25,5,B,5.0,0.73,PE,T2,3,4,3,0,3,2,2,0,1,2,2,-1,21,0,21,20,8,21,ENTER,,0,0,LOG-ONLY,
+2026-09-24 12:38:01,NIFTY,23177.35,5,B,5.55,0.72,PE,T1,4,4,3,0,3,2,2,0,1,2,2,-1,22,0,22,21.1,7,22,ENTER,,0,0,LOG-ONLY,
+2026-09-24 12:42:42,NIFTY,23179.15,5,B,5.45,0.72,PE,T2,3,2,3,0,3,2,2,0,1,2,2,-1,19,0,19,18.1,8,19,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 12:47:22,NIFTY,23170.8,5,B,5.82,0.72,PE,T1,4,4,3,0,3,2,2,0,1,2,2,-1,22,0,22,21.1,6,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 12:52:51,NIFTY,23173.05,5,B,5.64,0.72,PE,T1,4,4,3,0,3,2,2,0,1,2,2,-1,22,0,22,21.1,8,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 12:57:31,NIFTY,23168.2,5,B,6.27,0.72,PE,T1,4,4,3,0,3,2,2,0,1,2,2,-1,22,0,22,21.1,7,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:02:13,NIFTY,23175.1,5,B,6.09,0.72,PE,T2,2,4,3,0,3,2,2,0,-1,2,2,-1,18,0,18,17,9,18,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:06:54,NIFTY,23178.7,5,B,5.27,0.72,CE,T2,5,0,3,1,0,2,-1,0,1,2,-2,-1,10,0,10,11.8,10,15,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:11:35,NIFTY,23177,5,B,5.45,0.72,PE,T3,1,2,3,0,3,2,2,0,0,1,2,-1,15,0,15,13.7,10,15,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:16:16,NIFTY,23184.6,5,B,5.18,0.72,PE,T2,3,2,3,0,3,2,2,0,0,2,2,-1,18,0,18,17.2,8,18,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:20:57,NIFTY,23178.4,5,B,5.36,0.72,PE,T2,2,4,3,0,3,2,2,0,0,2,2,-1,19,0,19,17.9,7,19,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:25:38,NIFTY,23173.6,5,B,5.73,0.72,PE,T1,4,4,3,0,3,2,2,0,0,2,2,-1,21,0,21,20.2,7,21,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:30:19,NIFTY,23148.1,5,B,8.55,0.69,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,19.8,5,22,ENTER,,0,0,LOG-ONLY,
+2026-09-24 13:35:00,NIFTY,23152.9,5,B,8.0,0.69,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,19.8,4,22,ENTER,,0,0,LOG-ONLY,
+2026-09-24 13:39:40,NIFTY,23139.7,5,B,9.18,0.69,PE,T1,5,4,3,0,3,2,3,-1,-1,1,2,-1,20,0,20,18.1,7,20,ENTER,at2+at6+at7,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-24 13:44:21,NIFTY,23111.4,5,B,11.64,0.68,PE,T1,5,4,3,0,3,2,3,-1,0,1,2,-1,21,0,21,19,4,21,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 13:49:02,NIFTY,23087.2,5,B,15.18,0.66,PE,T1,5,4,3,0,3,2,3,-1,2,1,2,-1,23,-1,22,19.6,5,22,ENTER,,0,0,LOG-ONLY,
+2026-09-24 13:53:43,NIFTY,23083.3,5,B,15.82,0.66,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,19.8,7,22,ENTER,,0,0,LOG-ONLY,
+2026-09-24 13:58:23,NIFTY,23061.05,5,B,18.36,0.66,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,19.8,5,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:03:04,NIFTY,23090.45,5,B,15.27,0.65,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,19.8,5,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:07:45,NIFTY,23061.95,5,B,17.55,0.65,PE,T2,5,2,3,0,3,2,3,-1,-1,1,2,-1,18,0,18,16.1,5,18,ENTER,at2+at6+at7,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-24 14:12:26,NIFTY,23072.7,5,B,16.55,0.65,CE,T2,5,0,3,1,0,1,-1,-1,-1,1,-2,-1,5,0,5,6.3,5,19,SKIP,at2+at6,0,0,SKIP,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:17:07,NIFTY,23076,5,B,16.64,0.65,CE,T2,5,0,3,1,0,2,-1,-1,1,1,-2,-1,8,0,8,8.9,8,17,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:21:47,NIFTY,23061.55,5,B,18.18,0.66,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,19.8,5,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:26:28,NIFTY,23055.55,5,B,19.45,0.66,PE,T1,5,4,3,0,3,2,3,-1,1,1,2,-1,22,0,22,19.8,4,22,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:31:09,NIFTY,23061,5,B,18.91,0.66,PE,T1,5,4,3,0,3,2,3,-1,-1,1,2,-1,20,0,20,18.1,6,20,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:35:50,NIFTY,23082.7,5,B,17.45,0.66,PE,T1,5,4,3,0,3,2,3,-1,-1,1,2,-1,20,0,20,18.1,8,20,ENTER,at2+at6+at7,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-24 14:40:30,NIFTY,23106.95,5,B,14.73,0.66,CE,T2,5,0,3,1,0,1,-1,-1,2,1,-2,-1,8,0,8,8.8,8,19,SKIP,at6+at7,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-24 14:45:11,NIFTY,23093.3,5,B,16.0,0.67,PE,T2,5,2,3,0,3,2,3,-1,0,1,2,-1,19,0,19,16.9,6,19,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:49:52,NIFTY,23097.7,5,B,15.82,0.67,PE,T1,5,4,3,0,3,2,3,-1,0,1,2,-1,21,0,21,19,6,21,ENTER,at2,0,0,LOG-ONLY,AT2 no_price_confirm
+2026-09-24 14:54:33,NIFTY,23111.05,5,B,14.55,0.68,PE,T1,5,4,3,0,3,2,3,-1,-2,1,2,-1,19,0,19,17.3,6,19,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 14:59:13,NIFTY,23106.1,5,B,15.18,0.69,CE,T2,5,0,3,1,0,1,-1,-1,1,1,-2,-1,7,0,7,8,7,19,SKIP,at6,0,0,SKIP,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 15:03:54,NIFTY,23099.1,5,B,15.0,0.69,PE,T1,5,4,3,0,3,2,3,-1,0,1,2,-1,21,0,21,19,6,21,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 15:08:35,NIFTY,23085.65,5,B,15.91,0.7,PE,T1,5,4,3,0,3,2,2,-1,-1,1,2,-1,19,0,19,17.4,7,19,ENTER,at2+at6+at7,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+2026-09-24 15:13:16,NIFTY,23079.35,5,B,15.64,0.71,PE,T1,5,4,3,0,3,2,2,-1,0,1,2,-1,20,0,20,18.3,6,20,ENTER,at2+at6,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY
+2026-09-24 15:17:56,NIFTY,23085.6,5,B,15.73,0.71,PE,T1,5,4,3,0,3,2,2,-1,1,1,2,-1,21,0,21,19.1,5,21,ENTER,at6,0,0,LOG-ONLY,AT6 kinetic_fail: LOG-ONLY
+2026-09-24 15:22:37,NIFTY,23085.6,5,B,15.27,0.72,PE,T2,5,2,3,0,3,2,2,-1,-1,1,2,-1,17,0,17,15.3,7,17,ENTER,at2+at6+at7,0,0,LOG-ONLY,AT2 no_price_confirm | AT6 kinetic_fail: LOG-ONLY | AT7 premium_dislocation
+
+
+
+59 08 * * 1-5 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "
+
+#IND_test
+08 09 * * 1-5 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "cd /devops/ayush_2_pbi_live/algo/algo_p1; ./fire.sh log > cerrDir/cerrStart"
+45 15 * * 1-5 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "cd /devops/ayush_2_pbi_live/algo/algo_p1; ./copyOHLC.sh  > cerrDir/cerrOhlc"
+00 16 * * 2 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "cd /devops/ayush_2_pbi_live/algo/algo_p1; python3 token_selection_contract.py > cerrDir/cerrContract"
+45 15 * * 1-5 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "cd /devops/ayush_2_pbi_live/algo/algo_p1; ./move_logs_eod.sh > cerrDir/cerrMoveLog"
+
+#SRN_test
+08 09 * * 1-5 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "cd /devops/ayush_2_pbi_live/algo/algo_p2; ./fire.sh log > cerrDir/cerrStart"
+00 16 * * 2 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "cd /devops/ayush_2_pbi_live/algo/algo_p2; python3 token_selection_contract.py > cerrDir/cerrContract"
+45 15 * * 1-5 ssh -i /MinixNAS/devops/gitlab_configs/deploy_key devops_deployer@192.168.201.28 "cd /devops/ayush_2_pbi_live/algo/algo_p2; ./move_logs_eod.sh > cerrDir/cerrMoveLog"

@@ -1,0 +1,16 @@
+ts_ist,index,spot,dte,regime,vix_chg,pcr,chosen_side,tier,d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,raw,cluster_disc,adj,weighted_adj,ce_adj,pe_adj,verdict,anti_traps,live,lots,decision,reasons
+2026-09-25 09:26:54,NIFTY,23083.25,4,B,19.9,0.78,CE,T2,3,4,3,1,1,2,-1,3,1,2,0,-1,18,0,18,17.6,18,6,WATCH,at3+at4+at6,0,0,WATCH,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-25 09:31:34,NIFTY,23112.65,4,B,18.74,0.81,CE,,0,4,3,1,2,1,1,3,1,0,1,-1,16,0,16,,16,7,SKIP,,0,0,SKIP,both sides hard-skipped
+2026-09-25 09:36:15,NIFTY,23100.7,4,B,19.71,0.82,PE,T2,5,0,3,0,0,2,-3,3,0,2,-1,-1,10,-1,9,8.3,9,9,SKIP,at2+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-25 09:40:55,NIFTY,23068.5,4,B,21.55,0.8,PE,T2,5,0,3,0,0,2,-3,3,1,2,0,-1,12,-1,11,9.9,6,11,SKIP,at3+at4+at6,0,0,SKIP,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-25 09:45:35,NIFTY,23061.05,4,B,21.74,0.79,PE,T2,5,0,3,0,0,2,-3,3,2,2,0,-1,13,-1,12,10.9,6,12,WATCH,at3+at4+at6,0,0,WATCH,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-25 09:50:16,NIFTY,23051.75,4,B,22.13,0.79,PE,T2,5,0,3,0,0,2,-3,3,1,2,0,-1,12,-1,11,9.9,9,11,SKIP,at3+at4+at6,0,0,SKIP,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-25 09:54:56,NIFTY,23047.25,4,B,22.32,0.79,PE,T2,5,0,3,0,0,2,-3,3,1,2,0,-1,12,-1,11,9.9,9,11,SKIP,at3+at4+at6,0,0,SKIP,AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-25 09:59:37,NIFTY,23058.15,4,B,23.19,0.79,PE,T2,5,0,3,0,0,2,-3,3,0,2,0,-1,11,-1,10,8.9,8,10,SKIP,at2+at3+at4+at6,0,0,SKIP,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-25 10:04:17,NIFTY,23074.25,4,B,21.64,0.78,CE,T3,1,0,3,1,0,1,1,3,0,1,0,-1,10,0,10,10.3,10,9,SKIP,at2+at3+at6,0,0,SKIP,AT2 no_price_confirm | AT3 dead_tape | AT6 kinetic_fail: LOG-ONLY
+
+i want to introduce another log file which is a CSV file, which should
+  have signals for both side, verdict and based on verdict only if its
+  enter then we want to do a paper trade with real target and stoploss
+  target of 3 stop loss of 8, and average out SL 3 times if we hit it, if
+  we

@@ -32,6 +32,10 @@ API_BASE = "https://api.dhan.co/v2"
 CHAIN_URL = f"{API_BASE}/optionchain"
 EXPIRYLIST_URL = f"{API_BASE}/optionchain/expirylist"
 INTRADAY_URL = f"{API_BASE}/charts/intraday"
+HISTORICAL_URL = f"{API_BASE}/charts/historical"
+
+#: One calendar day, for stamping daily-bar close times from their open stamp.
+_DAY_SECONDS = 86_400
 
 #: Dhan's documented cap on the option chain endpoint.
 CHAIN_MIN_INTERVAL = timedelta(seconds=3)
@@ -218,6 +222,38 @@ class DhanRestSource:
             },
         )
         return normalize_candles(payload, interval_seconds=_INTERVAL_SECONDS[interval])
+
+    def daily(
+        self,
+        security_id: str,
+        *,
+        segment: str,
+        instrument: str,
+        start: date,
+        end: date,
+    ) -> tuple[Candle, ...]:
+        """Daily OHLC bars from ``/v2/charts/historical``.
+
+        The intraday endpoint only reaches back a few sessions; hv30 and
+        yesterday's H/L/C need real daily history. Same columnar payload shape
+        as ``candles()`` -- ``normalize_candles`` handles both -- with the bar
+        stamped at its open, so the close stamp is open + one day.
+
+        Not throttled here: ``/charts/historical`` is not the 3s-capped chain
+        endpoint, and a caller pulls it once at session start, not in a loop.
+        """
+        payload = self._post(
+            HISTORICAL_URL,
+            {
+                "securityId": str(security_id),
+                "exchangeSegment": segment,
+                "instrument": instrument,
+                "expiryCode": 0,
+                "fromDate": start.isoformat(),
+                "toDate": end.isoformat(),
+            },
+        )
+        return normalize_candles(payload, interval_seconds=_DAY_SECONDS)
 
     def close(self) -> None:
         self._client.close()

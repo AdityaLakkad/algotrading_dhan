@@ -1,0 +1,154 @@
+HTTP Request: POST https://api.dhan.co/v2/optionchain/expirylist "HTTP/1.1 200 OK"
+{"degraded": ["oi_concentration_atm"], "event": "capability check", "level": "info", "outcome": "run_degraded", "timestamp": "2026-09-08T10:40:06.887472"}
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+{"event": "session inputs", "level": "info", "strike_step": 50.0, "timestamp": "2026-09-08T10:40:06.969349", "y_close": 23779.15}
+{"event": "session start", "expiry": "2026-09-08", "level": "info", "lot_size": 65, "session_id": "NIFTY-20260908-690db577", "stamp": "dbd38f61", "strategy": "iof", "timestamp": "2026-09-08T10:40:06.974341"}
+{"event": "poll cadence", "level": "info", "poll_interval_s": 280.0, "scan_every_min": 5.0, "timestamp": "2026-09-08T10:40:06.974468"}
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 10:40:07 spot=23670.7 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=14 disc=0 adj=14
+  PE: d1=3 d2=2 d3=3 d4=0 d5=3 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=13 disc=0 adj=13
+  regime         B
+  tier           T3
+  side           CE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 10:44:47 spot=23669.35 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=14 disc=0 adj=14
+  PE: d1=3 d2=2 d3=3 d4=0 d5=3 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=13 disc=0 adj=13
+  regime         B
+  tier           T3
+  side           CE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 10:49:27 spot=23688.1 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  PE: d1=3 d2=4 d3=3 d4=0 d5=3 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  regime         B
+  tier           T3
+  side           CE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 10:54:08 spot=23688.4 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  PE: d1=3 d2=4 d3=3 d4=0 d5=3 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  regime         B
+  tier           T3
+  side           CE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 10:58:49 spot=23671.95 verdict=watch ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=14 disc=0 adj=14
+  PE: d1=3 d2=4 d3=3 d4=0 d5=3 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  regime         B
+  tier           T2
+  side           PE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot']
+  targets        {'method': 'FLOOR', 't1': 56.65, 't2': 86.65, 't3': 126.65, 'sl': 22.65, 'r': 4.0, 'spot_sl': 23766.64, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 11:03:30 spot=23666.0 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=14 disc=0 adj=14
+  PE: d1=3 d2=2 d3=3 d4=0 d5=3 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=13 disc=0 adj=13
+  regime         B
+  tier           T3
+  side           CE
+  adj            14
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 11:08:10 spot=23675.05 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  PE: d1=3 d2=4 d3=3 d4=0 d5=3 d6=1 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=14 disc=0 adj=14
+  regime         B
+  tier           T3
+  side           CE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 11:12:51 spot=23674.7 verdict=watch ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=1 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=14 disc=0 adj=14
+  PE: d1=3 d2=4 d3=3 d4=0 d5=3 d6=2 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  regime         B
+  tier           T2
+  side           PE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot']
+  targets        {'method': 'FLOOR', 't1': 55.35, 't2': 85.35, 't3': 125.35, 'sl': 21.55, 'r': 3.8, 'spot_sl': 23769.4, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 11:17:31 spot=23678.95 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  PE: d1=3 d2=2 d3=3 d4=0 d5=3 d6=1 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=12 disc=0 adj=12
+  regime         B
+  tier           T3
+  side           CE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 11:22:11 spot=23677.9 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  PE: d1=3 d2=2 d3=3 d4=0 d5=3 d6=1 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=12 disc=0 adj=12
+  regime         B
+  tier           T3
+  side           CE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+
+--- 11:26:52 spot=23679.75 verdict=skip ---
+  CE: d1=3 d2=0 d3=3 d4=1 d5=0 d6=2 d7=3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=15 disc=0 adj=15
+  PE: d1=3 d2=4 d3=3 d4=0 d5=3 d6=1 d7=-3 d8=2 d9=0 d10=1 d11=0 d12=0  raw=14 disc=0 adj=14
+  regime         B
+  tier           T3
+  side           CE
+  adj            15
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"

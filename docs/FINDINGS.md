@@ -1267,3 +1267,312 @@ block. `make_connect_factory` grew a `recv_timeout` parameter (default
 a closed market skips in seconds. 35 s sits just under the server's 40 s
 silence-close, so a genuine lull triggers a resubscribe rather than a stuck
 read.
+
+## R. IOF v2 REBUILD FROM STRATEGY.md (2026-09-03)
+
+## F-109 — STRATEGY.md defers ~30 IOF thresholds to a params file
+**Status:** ✅ **RESOLVED (2026-09-04)** — the operator supplied `iof_v2 (1).zip`.
+**Phase:** 3
+**Question:** n/a — recording every number STRATEGY.md does not state.
+
+**Resolution:** the working `iof_v2` build was supplied. Its
+`iof/config/params.yaml` (the consolidated 2.0.1 block) is now
+`strategy_params.iof` in `config/framework.yaml`, verbatim, and the engine in
+`algoframework/strategies/iof/` (dimensions/regime/clusters/context/weights/
+tiers/antitrap/targets/pipeline) is a faithful port of that build's `iof/*`.
+Scores are **signed** (a dimension can be negative); `raw = sum(scores)`,
+`adj = raw + cluster_disc`. `require_iof_config` checks the blocks are present.
+The `iof_v2::mocks.expansion` reference card
+(D = 5,4,3,1,3,2,3,3,2,3,2,1 → raw 32, clusters -4 → adj 28, T1 ENTER 2 lots) is
+reproduced by `tests/unit/test_iof.py::test_expansion_reproduces_the_reference_card`.
+Nothing was invented — the historical detail below is kept for context.
+
+---
+_(original, pre-resolution)_
+
+`STRATEGY.md` describes IOF's structure fully and states some numbers: the tier
+rule (D1>=4 & D2>=3; D1+D2>=4), the Step 9 decision table, the conviction
+cut-offs (21 / 23 / 24, 3 risk flags), regime rough thresholds (VIX 16, IV
+-10%, VIX -7%, panic 20), backup SL (78% / 85% at DTE 3), the net-cost floor
+(Rs750/lot), D6's delta band (0.35-0.55), D8's 13:30 penalty, D2's "D9 < 1"
+for AT2, and the whole paper bracket (10 lots, +Rs4 / -Rs10, EOD 15:25). It
+defers everything else to `iof/config/params.yaml` and the formulas to
+`iof/engine/dimensions.py` — **neither exists in this repo or in git**
+(`git show b6c9b0c` is the only commit and carries no IOF code).
+
+**Decision (operator, 2026-09-03):** build the pipeline **structure-faithful**
+to STRATEGY.md, but read every threshold from `strategy_params.iof` with **no
+default**. `IofStrategy.on_session_start` calls `require_iof_params`, which
+refuses — naming every missing key — until the block in `config/framework.yaml`
+is uncommented and filled. Nothing is invented (CLAUDE.md ground rule 2).
+
+**The [SILENT] values the operator must still decide** (the rest carry
+STRATEGY.md's stated value as a comment in the yaml block):
+
+| Area | Unstated |
+|---|---|
+| D1 | the `iv_now/iv_base` ladder for scores 1/3/5 |
+| D2 | the `oi_change_pct` build ladder 1..4; the unwind cutoff; the lopsided `ask_bid_ratio` and its cap |
+| D3 | OI and volume ladders; the "OI but no volume" thresholds |
+| D4 | the PCR lean thresholds per side |
+| D5 | the option-`ltp_change_pct` ladder |
+| D6 | the *soft* delta band (the full band is stated) |
+| D7 | the max-pain gap ladder; the post-noon PCR ladder; "badly against us" |
+| D8 | the per-regime base scores; the 13:30 penalty size |
+| D9 | the volume-rise ratio; the bearish body-ratio |
+| D10 | the friendly and hostile vega/theta/gamma thresholds |
+| D11 | the favourable spot-move threshold |
+| D12 | the `vix - hv30` cheap / expensive cut-offs |
+| Clusters | the exact discount ladder (STRATEGY.md says only "up to -3") |
+| DQ | the "absurd IV", "impossible price" and "straddle parity" tolerances |
+| AT1/3/4/5/6/7 | every numeric trigger except AT2's "D9 < 1" |
+| Targets | STRADDLE fractions; CANDLE multiples; the universal floor (abs / %); the T1 cap |
+
+Once filled, the block is hashed into the config stamp (I8) — a session on a
+different set is a different cohort, which is correct.
+
+## F-110 — IOF needs per-leg candles and a persisted session baseline
+**Status:** ✅ **RESOLVED (2026-09-08)**
+**Phase:** 3/5
+**Question:** n/a — wiring `run_paper` did not yet do for IOF.
+
+**Resolution.** `cli/run_paper.py`, guarded by `args.strategy == "iof"`, now:
+
+* **Captures a locked baseline once** — `_capture_iof_baseline` does one chain
+  read plus `DhanRestSource.daily()` (new; hits `/v2/charts/historical`) for
+  the index and `data.vix_security_id`, builds a `SessionBaselines`
+  (ATM broker IV at the open, yesterday's H/L/C, `iof.feat.hv30` of the daily
+  closes ending yesterday, VIX now / prior close, and the regime classified
+  once via the ported `iof.regime.classify`), and passes it through
+  `features/session.capture_once` — persisted to `state/session_<date>.json`,
+  so a restart reloads it rather than re-capturing (which would zero D1). It is
+  handed to the strategy on `SessionContext.baselines`, so `_baselines()` sees
+  `regime_locked=True`.
+* **Enriches every scanned snapshot** — `_enrich_iof_snapshot` attaches the
+  index 5m series (`candles["5m"]`), the ATM CE/PE leg 5m series
+  (`candles["opt:<atm>:CE|PE"]`, from the chain quote's `security_id`), and the
+  current VIX (last closed VIX 5m bar) — once per scan, so ~4 extra
+  `/charts/intraday` calls per `--scan-every` window.
+
+`vix_prev` follows iof_v2's `scan/live.py` **literally** — `vix_daily[-2].c if
+len(vix_daily) >= 2 else vix_now` (operator instruction, 2026-09-08). iof_v2
+assumes the daily feed's last bar is today's partial bar and does not guard that
+the way its index y-close branch does; on a feed whose last daily bar is already
+yesterday this reproduces iof_v2's off-by-one, by design.
+
+Anything Dhan will not serve stays `None`/absent and the engine degrades
+honestly (D9 → spot proxy, AT2/AT6 → LOG-ONLY, D12 refuses on VIX 0) — nothing
+is fabricated (GUARDRAILS.md rule 2). Covered by
+`tests/unit/test_run_paper_iof_wiring.py`.
+
+---
+
+Original finding (two inputs the REST `run_paper` path did not supply):
+
+* **Per-option-leg 5-minute candles** (`Snapshot.candles["opt:<strike>:<side>"]`,
+  a key convention IOF reads). Absent -> D9 scores 0 -> AT2 fires -> the card is
+  LOG-ONLY, which is STRATEGY.md §1.3's specified fail-safe ("alert, don't
+  trade"), so this degrades safely rather than breaking. `cli/dump.py candles`
+  can already fetch a leg's series; nothing wires it into the snapshot.
+* **A locked session baseline** (`SessionBaselines`: ATM IV at the open, prior
+  VIX, hv30, yesterday's H/L/C, the day's regime). `features/session.py` has
+  `capture_once` for exactly this but `run_paper` never calls it, so
+  `SessionContext.baselines` is `None`. IOF then classifies the regime *per
+  scan* instead of once-and-locked — a deviation from STRATEGY.md Step 1,
+  flagged here. D1's `iv_base` is also `None` without it, so D1 scores 0.
+  The REST chain carries no VIX at all (`Snapshot.vix` is None on that path),
+  so D12 and regime-A degrade regardless until the feed provides it.
+
+**Blocked:** no — resolved above.
+
+## F-111 — the shadow weighted score is not computed yet
+**Status:** ✅ **RESOLVED (2026-09-04)** with F-109.
+**Phase:** 3
+
+**Resolution:** `algoframework/strategies/iof/weights.py` is a port of
+`iof_v2`'s `iof/engine/weights.py`; `pipeline.run_signal` computes
+`weighted_adj` from the context-weight profiles in `strategy_params.iof.weights`
+and logs it (`decision_source: static` — it still decides nothing). The signal
+CSV's `weighted_adj` column now carries the real value (e.g. 19.8 vs adj 19).
+
+## F-112 — IOF uses the broker's IV/delta; it has no BSM
+**Status:** ✅ **RESOLVED (2026-09-04)** — supersedes F-013 *for the `iof` strategy*.
+**Phase:** 3
+
+The working `iof_v2` build reads Dhan's own numbers straight off the option
+chain: `iof/scan/live.py` sets `OptionQuote.iv = d["implied_volatility"]` and
+`delta = greeks["delta"]`. There is **no Black-Scholes anywhere** in it -- no
+`risk_free_rate`, `dividend_yield`, day-count or `year_fraction`. So the five
+F-013 values the operator was asked for simply do not exist in the reference
+system.
+
+`GUARDRAILS.md` section 2 rule 11 prefers framework-computed BSM IV over
+`iv_broker`, and `atm_greeks` honours that. But BSM fitted to *guessed* inputs
+would produce different scores from the operator's live system -- a different
+cohort, which is exactly what the rule set exists to prevent. So:
+
+**Resolution (operator-directed):** a new `atm_broker_greeks` feature
+(`features/standard.py`) surfaces the ATM CE/PE `iv_broker` + the parallel
+`BrokerGreeks` (delta/gamma/theta/vega) that `normalize.py` already parses.
+`run_paper` threads the chain's `.greeks` map into it. `IofStrategy` requires
+`atm_broker_greeks` (falling back to `atm_greeks` only if broker values are
+absent). `iof` therefore runs with **no `pricing:` block** and scores on the
+same inputs as its live counterpart. This deviation is scoped to `iof`; every
+other strategy still gets BSM-only.
+
+## F-113 — run_paper can scan on a fixed N-minute cadence
+**Status:** ✅ **RESOLVED (2026-09-04)**
+**Phase:** 5
+
+`--scan-every MIN` on `cli/run_paper`: the chain is still polled every
+`--interval` seconds (to stay fresh and respect the 3s throttle), but
+`session.step` -- the strategy scan, the card, the order path -- runs only once
+per `MIN` minutes. `0` (default) keeps the old behaviour (scan every poll).
+This is the "5-minute heartbeat" of STRATEGY.md / iof_v2 without a scheduler.
+
+## F-114 — operator rule: the side-divergence (spread) override
+**Status:** ✅ **IMPLEMENTED (2026-09-27), operator-directed**
+**Phase:** 3
+
+**Not an `iof_v2` rule.** The operator instructed on 2026-09-27 that when the
+two sides' adjusted scores diverge widely, the chosen side is tradeable
+regardless of what the decision table says:
+
+> if the absolute difference between the score of the CE side and the score of
+> the PE side is greater than 5, then we can still trade
+
+This is a *predictive* change to the decision path, so per STRATEGY.md Part 5 it
+starts a **new cohort** — `spread_rule` is inside `strategy_params.iof`, which
+is hashed into the config stamp. Results from before and after must not be
+pooled. A `meta.version` bump is the operator's call.
+
+**Implemented** in `strategies/iof/pipeline.py`, after the conviction gate:
+
+```
+spread = |adj_CE - adj_PE|
+if spread_rule.enabled and spread > spread_rule.min_spread:
+    verdict = ENTER; live = True; lots = clamp(table_lots, spread_rule.lots, live_max_lots)
+```
+
+**Four boundaries that the instruction did not state and that were decided
+rather than guessed at — flagged for the operator to confirm or overrule:**
+
+1. **"score" = `adj`** — the cluster-adjusted score, i.e. the number the decision
+   table itself consumes and the one the CSV already logs as `ce_adj`/`pe_adj`.
+   Not `raw`, not `weighted_adj`.
+2. **Anti-traps still veto it.** STRATEGY.md Step 12 is explicit that anti-traps
+   "can only restrict, never promote", and the operator confirmed this on
+   2026-09-27. AT1/2/3/6/7 (`forced`) and AT4 block the promotion; the card
+   records `spread rule ... blocked by anti-trap`.
+3. **A hard-skipped leg is never rescued.** `run_signal` returns SKIP before the
+   rule is reached when neither side is viable. A hard skip (IV crush, no
+   liquidity, wrong strike) says the leg is *untradeable*, which a score spread
+   cannot undo. The spread is still recorded on the card for the log.
+4. **Lots.** The table awards 0 lots outside its bands, and a live ENTER for 0
+   lots is a contradiction. `spread_rule.lots` (1) is the floor, capped at
+   `conviction.live_max_lots`.
+
+Per the operator's explicit direction the rule **does** override tier (T3
+included), the decision bands and the regime-C crush veto. It does **not**
+override the DQ/event gates, which return before any side is scored — there is
+no spread to evaluate on such a card.
+
+## F-115 — the averaging-ladder paper experiment (+Rs3 / -Rs8, 3 adds)
+**Status:** ✅ **IMPLEMENTED (2026-09-27), operator-directed**
+**Phase:** 3 / 5
+
+A second paper experiment, running **alongside** (not replacing) the fixed 4/10
+bracket of STRATEGY.md Part 3.2, so the two cohorts stay comparable. Operator
+instruction of 2026-09-27:
+
+> only if it's Enter, then we want to do a paper trade with a real target and
+> stop loss. The target is Rs3, and the stop loss is Rs8. We will average out 3
+> times if we hit the stop loss continuously. If we hit the stop loss for the
+> 4th time, then we will consider that as the closing of the position.
+
+`execution/paper_ladder.py` — a pure state machine plus a CSV log. It places
+**no orders**: it never touches `OrderManager` or a broker, and only walks the
+chosen leg's own closed 5-minute candles, exactly as the Part 3.2 bracket does.
+
+**Decided, not guessed at — for the operator to confirm:**
+
+1. **Trigger is `verdict == ENTER`**, per the literal instruction — *including a
+   LOG-ONLY ENTER*. This differs from the Part 3.2 bracket, which triggers only
+   on `card["live"]` (the full checklist). The two experiments therefore see
+   different populations of cards; that is deliberate, and is why they are
+   logged separately.
+2. **Averaging re-strikes off the new average** (operator-confirmed): the same
+   lot count is added at the stop price, `avg_entry` is recomputed, and
+   target/stop become `avg ± 3 / 8`. Not a martingale — lots do not double.
+3. **One event per 5-minute candle.** After an add, the re-struck levels apply
+   from the *next* candle. A cascade inside one bar is exactly the ordering the
+   Part 3.2 `AMBIGUOUS` rule refuses to guess at.
+4. **Target and stop inside one candle → `AMBIGUOUS`**, settled at that candle's
+   close, as in Part 3.2.
+5. **Prices are never invented.** An ENTER card with no entry reference, or an
+   EOD flatten with no price for the leg, writes a `REFUSED` row; the position
+   is left open and unpriced rather than closed at a fabricated number
+   (GUARDRAILS rule 2).
+
+**Open for the operator:** the ladder's risk. Four tranches of 10 lots is 40
+lots x 65 = 2,600 NIFTY units; the worst case (4th stop) loses roughly
+`(avg_entry - final_stop) x 40 x 65`. That is far outside `risk.max_lots: 4` and
+the Rs25,000 hard-flat in `config/framework.yaml`. The experiment is simulated
+and touches no risk overlay, so nothing is breached today — **but these numbers
+cannot be carried to a real bracket without the overlay being re-sized first.**
+
+**Defect found and fixed before the first session (2026-09-27):**
+`_enrich_iof_snapshot` fetched 5m candles for the *current* ATM leg only. NIFTY's
+ATM drifted across 2–5 strikes on **9 of the 10 logged sessions**, so an open
+ladder would have stopped seeing its own leg the moment spot walked ~25 points —
+silently ceasing to check its target and stop, then flattening at EOD off the
+chain LTP. `_enrich_iof_snapshot` now takes `extra_legs` and `run_paper` passes
+the ladder's held leg every scan (one extra `/charts/intraday` call while a
+position is open, and only then).
+
+## F-116 — the ladder trades one step ITM; scoring stays on ATM
+**Status:** ✅ **IMPLEMENTED (2026-09-27), operator-directed**
+**Phase:** 3
+
+> when we are monitoring data for signals we wanna use ATM, but whenever we are
+> trading we wanna use +1 -1 strikes not the direct ATM ones cause it has more
+> risk.
+
+**Scoring is untouched.** `run_signal` still reads the ATM row for all twelve
+dimensions, the anti-traps, the tier, the conviction gate and the native
+`targets`. The ported engine was not modified for this — the split lives in
+`strategies/iof/strategy.py`, which is the adapter, not the engine.
+
+**"+1 / −1" was ambiguous** — one step *out* of the money or one step *in*. Both
+are defensible readings of "less risk": OTM risks less capital per lot, ITM has
+a higher delta and less time value to lose. The operator chose **ITM**
+(2026-09-27), so `STRIKE_SELECTION["itm_1"]` is `{CE: -1, PE: +1}`: a CE signal
+buys the strike *below* ATM, a PE signal the strike *above*.
+
+`strategy_params.iof.ladder.strike_selection` — `atm` | `itm_1` | `otm_1` —
+so the choice can be flipped without a code change (and re-stamped, i.e. a new
+cohort). The card carries `reasoning["trade_leg"]`; the both-sides CSV shows
+`atm_strike`/`entry_ref` (scored) beside `trade_strike`/`trade_entry` (bought).
+
+**Scope: the ladder only.** The Part 3.2 ₹4/₹10 bracket still trades the ATM leg
+(operator's choice), so its running experiment stays comparable. The two paper
+experiments now differ in *both* bracket and strike.
+
+**Decided, not stated — for the operator to confirm:**
+
+1. **"No liquidity" was not defined.** Rather than invent a threshold, an offset
+   leg is refused when it is absent from the chain, carries no security id, or
+   its LTP falls outside `dq.price_lo/price_hi` — the strategy's *own* bounds,
+   the same test `_dq_check` already applies to the ATM legs. D3's liquidity
+   tiers are **not** applied to the traded leg: D3 is a scoring dimension on the
+   ATM row, and reusing it here would be inventing a rule.
+2. **A refusal is never a fallback.** The point of the offset is to not trade
+   ATM, so an unusable offset strike writes a `REFUSED` row and opens nothing.
+3. **The ₹3/₹8 bracket is unchanged in rupees.** An ITM leg is more expensive
+   than ATM, so ₹3/₹8 is a *smaller* percentage move on it than it was on the
+   ATM leg — the bracket is wider in risk terms than the same numbers implied
+   yesterday. The operator specified rupees, so rupees it is; flagged because
+   the effective reward:risk shifts.
+4. **The held leg is fetched every scan** (see the F-115 defect note): the
+   traded strike is by construction *not* the ATM, so without `extra_legs` the
+   ladder would never see its own candles at all — not merely after a drift.

@@ -1,0 +1,3 @@
+ts_ist,index,spot,dte,regime,vix_chg,pcr,chosen_side,tier,d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,raw,cluster_disc,adj,weighted_adj,ce_adj,pe_adj,verdict,anti_traps,live,lots,decision,reasons
+2026-09-04 13:16:03,NIFTY,23948.25,4,B,0.0,0.94,CE,T2,3,4,3,1,3,2,0,0,0,2,0,0,18,0,18,17.9,18,11,WATCH,at2+at3+at4+at6,0,0,WATCH,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY
+2026-09-04 13:16:18,NIFTY,23950.75,4,B,0.0,0.94,CE,T2,3,4,3,1,3,2,0,0,0,2,0,0,18,0,18,17.9,18,11,WATCH,at2+at3+at4+at6,0,0,WATCH,AT2 no_price_confirm | AT3 dead_tape | AT4 wait_no_follow_through: ENTER->WATCH | AT6 kinetic_fail: LOG-ONLY

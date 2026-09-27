@@ -18,13 +18,14 @@ from __future__ import annotations
 import argparse
 import sys
 import time as wallclock
-from collections.abc import Iterator
-from datetime import date, timedelta
+from collections.abc import Iterator, Mapping
+from dataclasses import replace
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from algoframework.core.capability import check
-from algoframework.core.clock import RealClock
+from algoframework.core.clock import Clock, RealClock
 from algoframework.core.config import load_config
 from algoframework.core.contracts import (
     Decision,
@@ -32,6 +33,7 @@ from algoframework.core.contracts import (
     Snapshot,
     SourceCapabilities,
 )
+from algoframework.core.errors import AlgoFrameworkError, DataError
 from algoframework.core.modes import Mode
 from algoframework.core.registry import REGISTRY
 from algoframework.core.secrets import load_env_file, resolve_secret
@@ -40,12 +42,20 @@ from algoframework.data.sources.dhan_rest import DhanRestSource
 from algoframework.execution.broker.paper import PaperBroker
 from algoframework.execution.ops_limiter import OpsLimiter
 from algoframework.execution.order_manager import OrderManager
+from algoframework.execution.paper_ladder import (
+    LadderConfig,
+    LadderCsvWriter,
+    PaperLadderRunner,
+)
 from algoframework.features.availability import with_derived
 from algoframework.features.rolling import RollingMeans
+from algoframework.features.session import SessionBaselines, capture_once
 from algoframework.features.standard import build_engine, inputs_for
 from algoframework.observability.alerts import Alerter
+from algoframework.observability.both_sides_csv import BothSidesCsvWriter
 from algoframework.observability.logging import configure, get_logger
 from algoframework.observability.metrics import Metrics
+from algoframework.observability.signal_csv import SignalCsvWriter
 from algoframework.persistence.decision_log import DecisionLog
 from algoframework.persistence.execution_log import ExecutionLog
 from algoframework.persistence.migrations_runner import connect
@@ -55,6 +65,10 @@ from algoframework.runtime.heartbeat import Heartbeat
 from algoframework.runtime.session import ExecutionRecord, Session, SessionSchedule
 from algoframework.strategies.base import SessionContext
 from algoframework.strategies.example.strategy import build as build_example
+from algoframework.strategies.iof.feat import hv30 as iof_hv30
+from algoframework.strategies.iof.params import require_iof_config
+from algoframework.strategies.iof.regime import classify as iof_classify
+from algoframework.strategies.iof.strategy import build as build_iof
 from algoframework.strategies.sma_crossover.strategy import build as build_sma_crossover
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,8 +85,8 @@ def snapshots_from_rest(
     caps: SourceCapabilities,
     interval_seconds: float,
     max_iterations: int,
-) -> Iterator[tuple[Snapshot, OverlayState]]:
-    """Poll the chain and yield snapshots.
+) -> Iterator[tuple[Snapshot, OverlayState, Mapping[tuple[float, str], Any]]]:
+    """Poll the chain and yield snapshots (with the parallel broker-greeks map).
 
     Respects the 3s chain throttle by asking it how long to wait rather than
     guessing. The WS feed is the lower-latency path; REST polling is what makes
@@ -104,6 +118,7 @@ def snapshots_from_rest(
                 ),
             ),
             OverlayState(),
+            chain.greeks,
         )
         if interval_seconds > 0:
             wallclock.sleep(interval_seconds)
@@ -135,6 +150,204 @@ def _parse_params(raw: list[str]) -> dict[str, Any]:
     return out
 
 
+def _nearest_strike(chain: Mapping[tuple[float, str], Any], spot: float) -> float | None:
+    """ATM = strike nearest spot, ties to the lower strike (features/chain.py).
+
+    Recomputed here so the option-leg candle keys (`opt:<atm>:CE/PE`) match the
+    `atm_strike` feature the IOF strategy keys its lookups on.
+    """
+    strikes = sorted({k for k, _ in chain})
+    if not strikes:
+        return None
+    return min(strikes, key=lambda k: (abs(k - spot), k))
+
+
+def _capture_iof_baseline(
+    source: DhanRestSource,
+    index_sid: str,
+    iof_params: Mapping[str, Any],
+    *,
+    underlying: str,
+    expiry: date,
+    clock: Clock,
+    state_dir: Path,
+) -> SessionBaselines:
+    """Capture IOF's locked session baseline -- once per day, then reloaded.
+
+    Mirrors `iof_v2/iof/scan/live.py::capture` + `scan/session.load_or_capture`:
+    ATM broker IV at the open, yesterday's H/L/C, hv30 of daily closes ending
+    yesterday, VIX now / prior close, and the regime classified ONCE via the
+    ported classifier. `capture_once` persists it to
+    `state/session_<date>.json`, so a restart reloads rather than re-capturing
+    (which would make `iv_now == iv_base` and zero D1 for the rest of the day).
+
+    Any input Dhan will not supply stays `None` and reaches the engine as a
+    refusal, never a fabricated zero (GUARDRAILS.md rule 2).
+    """
+    today = clock.today()
+    vix_sid_raw = dict(iof_params.get("data", {})).get("vix_security_id")
+    vix_sid = str(vix_sid_raw) if vix_sid_raw is not None else None
+
+    idx_daily = source.daily(
+        index_sid,
+        segment="IDX_I",
+        instrument="INDEX",
+        start=today - timedelta(days=60),
+        end=today,
+    )
+    idx_prior = [c for c in idx_daily if c.ts_open.date() < today]
+
+    vix_daily: tuple[Any, ...] = ()
+    vix_now: float | None = None
+    if vix_sid is not None:
+        try:
+            vix_daily = source.daily(
+                vix_sid,
+                segment="IDX_I",
+                instrument="INDEX",
+                start=today - timedelta(days=20),
+                end=today,
+            )
+            vix_5m = source.candles(
+                vix_sid,
+                segment="IDX_I",
+                instrument="INDEX",
+                interval="5",
+                start=today,
+                end=today,
+            )
+            # iof_v2 scan/live.py: current VIX = last 5m close, else the last
+            # daily close, else 0.0 (here: None -> coerced to 0.0 downstream).
+            if vix_5m:
+                vix_now = vix_5m[-1].close
+            elif vix_daily:
+                vix_now = vix_daily[-1].close
+        except DataError as exc:
+            log.warning("iof VIX baseline unavailable", detail=str(exc))
+
+    # Wait out the 3s chain throttle rather than racing the scan loop's first
+    # poll into a `chain_throttled` refusal.
+    wait = source.chain_throttle.time_until_ready().total_seconds()
+    if wait > 0:
+        wallclock.sleep(wait + 0.05)
+    chain = source.chain(NIFTY_SCRIP, expiry, underlying=underlying)
+    atm = _nearest_strike(chain.quotes, chain.spot)
+    iv_base_ce = iv_base_pe = None
+    if atm is not None:
+        ce_q = chain.quotes.get((atm, "CE"))
+        pe_q = chain.quotes.get((atm, "PE"))
+        iv_base_ce = ce_q.iv_broker if ce_q is not None else None
+        iv_base_pe = pe_q.iv_broker if pe_q is not None else None
+
+    y = idx_prior[-1] if idx_prior else None
+    y_high = y.high if y is not None else None
+    y_low = y.low if y is not None else None
+    y_close = y.close if y is not None else None
+    closes = tuple(c.close for c in idx_prior)
+    hv30_val = iof_hv30(closes) if len(closes) >= 15 else None
+    # iof_v2 scan/live.py: `vix_prev = vix_daily[-2].c if len(vix_daily) >= 2
+    # else vix_now` -- taken LITERALLY (operator instruction, 2026-09-08). It
+    # assumes the daily feed's last bar is today's partial bar and does NOT
+    # guard for "last daily bar is already yesterday" the way the index y-close
+    # branch does; on such a feed this reproduces iof_v2's off-by-one.
+    vix_prev: float | None = None
+    if len(vix_daily) >= 2:
+        vix_prev = vix_daily[-2].close
+    elif vix_now is not None:
+        vix_prev = vix_now
+
+    regime: str | None = None
+    if vix_now is not None and vix_prev is not None:
+        broke0 = False
+        if y_high is not None and y_low is not None:
+            broke0 = chain.spot > y_high or chain.spot < y_low
+        try:
+            cfg = require_iof_config(iof_params, underlying=underlying, stamp="baseline")
+            regime = iof_classify(0.0, vix_now, vix_prev, broke0, cfg)
+        except AlgoFrameworkError as exc:
+            log.warning("iof regime lock skipped", detail=str(exc))
+
+    candidate = SessionBaselines(
+        trade_date=today,
+        underlying=underlying,
+        captured_at=clock.now(),
+        iv_base_ce=iv_base_ce,
+        iv_base_pe=iv_base_pe,
+        vix_base=vix_now,
+        vix_prev=vix_prev,
+        hv30=hv30_val,
+        y_high=y_high,
+        y_low=y_low,
+        y_close=y_close,
+        regime=regime,
+    )
+    return capture_once(candidate, clock=clock, state_dir=state_dir)
+
+
+def _enrich_iof_snapshot(
+    snap: Snapshot,
+    source: DhanRestSource,
+    index_sid: str,
+    vix_sid: str | None,
+    *,
+    clock: Clock,
+    extra_legs: tuple[tuple[float, str], ...] = (),
+) -> Snapshot:
+    """Attach the 5m series and current VIX the IOF pipeline reads per scan.
+
+    Candles are keyed `5m` (index) and `opt:<atm>:CE` / `opt:<atm>:PE` -- the
+    convention `_to_iof_snapshot` expects (`option_candles_5m` /
+    `index_candles_5m`). `vix` is the last closed VIX 5m bar (the REST chain
+    payload carries none). Called once per scan -- so under `--scan-every 5`,
+    ~3-4 extra `/charts/intraday` calls per window, nowhere near any limit.
+
+    `extra_legs` are strikes that are no longer ATM but that something still
+    holds -- the averaging ladder's open leg (F-115). NIFTY's ATM drifted across
+    2-5 strikes on 9 of the 10 logged sessions, so without this an open ladder
+    stops seeing its own candles the moment spot walks 25 points and silently
+    stops checking its target and stop.
+
+    Anything Dhan will not serve is left as it was; the engine degrades
+    honestly (D9 -> spot proxy, AT2/AT6 force LOG-ONLY; D12 refuses on VIX 0),
+    per STRATEGY.md 1.3 -- nothing is fabricated.
+    """
+    today = clock.today()
+    atm = _nearest_strike(snap.chain, snap.spot)
+    if atm is None:
+        return snap
+    candles: dict[str, Any] = dict(snap.candles)
+    vix: float | None = snap.vix
+
+    def _pull(sid: str, seg: str, inst: str) -> tuple[Any, ...] | None:
+        try:
+            return source.candles(
+                sid, segment=seg, instrument=inst, interval="5", start=today, end=today
+            )
+        except DataError as exc:
+            log.warning("iof 5m candles unavailable", security_id=sid, detail=str(exc))
+            return None
+
+    idx_5m = _pull(index_sid, "IDX_I", "INDEX")
+    if idx_5m is not None:
+        candles["5m"] = idx_5m
+    wanted = {(atm, "CE"), (atm, "PE")} | set(extra_legs)
+    for strike, side in sorted(wanted):
+        q = snap.chain.get((strike, side))
+        if q is None or not q.security_id:
+            continue
+        legs = _pull(str(q.security_id), "NSE_FNO", "OPTIDX")
+        if legs is not None:
+            candles[f"opt:{int(strike)}:{side}"] = legs
+    if vix_sid is not None:
+        vix_5m = _pull(vix_sid, "IDX_I", "INDEX")
+        if vix_5m:
+            vix = vix_5m[-1].close
+
+    if candles == dict(snap.candles) and vix == snap.vix:
+        return snap
+    return replace(snap, candles=candles, vix=vix)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="run_paper", description=__doc__.split("\n")[0])
     parser.add_argument("--strategy", default="example_momentum")
@@ -153,7 +366,23 @@ def main(argv: list[str] | None = None) -> int:
         help="HH:MM. REQUIRED -- three documents disagree (FINDINGS F-007)",
     )
     parser.add_argument("--iterations", type=int, default=5)
-    parser.add_argument("--interval", type=float, default=3.0)
+    parser.add_argument(
+        "--interval",
+        type=float,
+        default=None,
+        help="seconds between chain polls. Default: 3s, or (with --scan-every) "
+        "just under one poll per scan window so the account rate limit is never "
+        "approached (F-089). Dhan floors the option chain at 1 req / 3s.",
+    )
+    parser.add_argument(
+        "--scan-every",
+        type=float,
+        default=0.0,
+        metavar="MIN",
+        help="run the strategy only once per MIN minutes (e.g. 5 for a 5-minute "
+        "heartbeat). One chain poll per window -- not one every 3s -- so a long "
+        "session does not hit the rate limit. 0 = scan on every poll.",
+    )
     parser.add_argument(
         "--no-persist",
         action="store_true",
@@ -165,13 +394,59 @@ def main(argv: list[str] | None = None) -> int:
         action="append",
         default=[],
         metavar="KEY=VALUE",
-        help="strategy parameter, repeatable. VALUE is parsed as int, float, "
-        "bool (true/false) or string. Hashed into nothing here -- params reach "
-        "the strategy via SessionContext.",
+        help="strategy parameter override, repeatable. Applied on top of "
+        "config strategy_params.<strategy>. VALUE is parsed int/float/bool/string.",
     )
+    parser.add_argument(
+        "--trace",
+        action="store_true",
+        help="pretty-print every card's full reasoning (every dimension and the "
+        "whole decision process) to stdout as it is produced.",
+    )
+    parser.add_argument(
+        "--signal-csv",
+        nargs="?",
+        type=Path,
+        default=None,
+        const="AUTO",
+        metavar="PATH",
+        help="append one row per scan (ts, spot, regime, d1..d12, adj, verdict, "
+        "anti_traps, decision, reasons). Bare flag or omitted -> "
+        "logs/<strategy>_signals_<trade_date>.csv; give PATH to override; "
+        "pass --no-signal-csv to disable.",
+    )
+    parser.add_argument("--no-signal-csv", action="store_true", help="disable the signal CSV")
+    parser.add_argument(
+        "--both-sides-csv",
+        nargs="?",
+        type=Path,
+        default=None,
+        const="AUTO",
+        metavar="PATH",
+        help="append one WIDE row per scan carrying BOTH sides' scores "
+        "(ce_d1..ce_d12, pe_d1..pe_d12, each side's raw/disc/adj, the spread "
+        "|ce_adj-pe_adj| and whether the spread rule fired). Bare flag or "
+        "omitted -> logs/<strategy>_both_sides_<trade_date>.csv; give PATH to "
+        "override; pass --no-both-sides-csv to disable.",
+    )
+    parser.add_argument(
+        "--no-both-sides-csv", action="store_true", help="disable the both-sides CSV"
+    )
+    parser.add_argument(
+        "--ladder-csv",
+        nargs="?",
+        type=Path,
+        default=None,
+        const="AUTO",
+        metavar="PATH",
+        help="log the averaging-ladder paper experiment (target +Rs3 / stop "
+        "-Rs8, averaging down 3 times, the 4th stop flat). Simulated only -- "
+        "places no orders, and runs alongside the Part 3.2 4/10 bracket. Bare "
+        "flag or omitted -> logs/<strategy>_ladder_<trade_date>.csv; "
+        "--no-ladder-csv disables it.",
+    )
+    parser.add_argument("--no-ladder-csv", action="store_true", help="disable the ladder log")
     args = parser.parse_args(argv)
-
-    params = _parse_params(args.param)
 
     configure()
 
@@ -187,6 +462,11 @@ def main(argv: list[str] | None = None) -> int:
 
     clock = RealClock()
     loaded = load_config(args.config)
+    # strategy_params.<strategy> from config, with --param overrides on top.
+    params = {
+        **dict(loaded.config.strategy_params.get(args.strategy, {})),
+        **_parse_params(args.param),
+    }
     conn = None if args.no_persist else connect(args.db)
     if conn is None:
         log.info("persistence disabled", reason="--no-persist")
@@ -203,6 +483,7 @@ def main(argv: list[str] | None = None) -> int:
 
     REGISTRY.register("example_momentum", build_example)
     REGISTRY.register("sma_crossover", build_sma_crossover)
+    REGISTRY.register("iof", build_iof)
     strategy = REGISTRY.create(args.strategy)
 
     # Raw source fields -> derived features the framework can compute.
@@ -232,10 +513,14 @@ def main(argv: list[str] | None = None) -> int:
         fast_seconds=float(params.get("sma_fast_seconds", 14.0)),
         slow_seconds=float(params.get("sma_slow_seconds", 20.0)),
     )
+    # The most recent chain's broker greeks, for the atm_broker_greeks feature
+    # (IOF consumes Dhan's own IV/delta -- F-112). Updated each poll below.
+    latest_greeks: dict[str, Mapping[tuple[float, str], Any]] = {}
+    index_sid = str(scrip.index(args.underlying).security_id)
     # Yesterday's close, for spot_move_pct. From the charts endpoint, ending
     # YESTERDAY -- including today would be look-ahead (the strategy spec).
     daily = source.candles(
-        str(scrip.index(args.underlying).security_id),
+        index_sid,
         segment="IDX_I",
         instrument="INDEX",
         interval="25",
@@ -246,12 +531,106 @@ def main(argv: list[str] | None = None) -> int:
     y_close = prior[-1].close if prior else None
     log.info("session inputs", strike_step=strike_step, y_close=y_close)
 
+    # IOF (F-110): capture the locked session baseline -- ATM IV at the open,
+    # yesterday's H/L/C, hv30, prior VIX, and the day's regime, classified once.
+    # Without it IOF re-classifies the regime every scan and D1 has no iv_base.
+    # `_capture_iof_baseline` persists it day-keyed, so a restart reloads it.
+    is_iof = args.strategy == "iof"
+    _vix_sid_raw = dict(params.get("data", {})).get("vix_security_id") if is_iof else None
+    vix_sid: str | None = str(_vix_sid_raw) if _vix_sid_raw is not None else None
+    baselines_obj: SessionBaselines | None = None
+    if is_iof:
+        try:
+            baselines_obj = _capture_iof_baseline(
+                source,
+                index_sid,
+                params,
+                underlying=args.underlying,
+                expiry=expiry,
+                clock=clock,
+                state_dir=ROOT / "state",
+            )
+            log.info(
+                "iof baseline locked",
+                regime=baselines_obj.regime,
+                iv_base_ce=baselines_obj.iv_base_ce,
+                iv_base_pe=baselines_obj.iv_base_pe,
+                vix_base=baselines_obj.vix_base,
+                vix_prev=baselines_obj.vix_prev,
+                hv30=baselines_obj.hv30,
+                y_high=baselines_obj.y_high,
+                y_low=baselines_obj.y_low,
+                base_late=baselines_obj.base_late,
+            )
+        except DataError as exc:
+            log.warning("iof baseline capture failed; running degraded", detail=str(exc))
+
     decisions = None if conn is None else DecisionLog(conn)
     execlog = None if conn is None else ExecutionLog(conn)
     alerter = Alerter()
     session_ids: dict[str, int] = {"n": 0}
 
+    # Default: write logs/<strategy>_signals_<trade_date>.csv. --signal-csv PATH
+    # overrides the path; --no-signal-csv turns it off.
+    if args.no_signal_csv:
+        signal_csv_path: Path | None = None
+    elif args.signal_csv in (None, "AUTO", Path("AUTO")):
+        signal_csv_path = ROOT / "logs" / f"{args.strategy}_signals_{clock.today():%Y%m%d}.csv"
+    else:
+        signal_csv_path = args.signal_csv
+    signal_csv = SignalCsvWriter(signal_csv_path) if signal_csv_path is not None else None
+
+    # The both-sides log: same defaulting, its own file. Wide -- CE and PE side
+    # by side, plus the spread the 2026-09-27 side-divergence rule keys on.
+    if args.no_both_sides_csv:
+        both_sides_path: Path | None = None
+    elif args.both_sides_csv in (None, "AUTO", Path("AUTO")):
+        both_sides_path = ROOT / "logs" / f"{args.strategy}_both_sides_{clock.today():%Y%m%d}.csv"
+    else:
+        both_sides_path = args.both_sides_csv
+    both_sides_csv = BothSidesCsvWriter(both_sides_path) if both_sides_path is not None else None
+
+    # The averaging-ladder experiment. SIMULATED -- it places no orders; it only
+    # walks the chosen leg's closed 5m candles and logs what the ladder would
+    # have done. Gated on `strategy_params.<strategy>.ladder.enabled`.
+    ladder_params = dict(params.get("ladder") or {})
+    ladder_on = bool(ladder_params.get("enabled")) and not args.no_ladder_csv
+    if not ladder_on:
+        ladder_path: Path | None = None
+    elif args.ladder_csv in (None, "AUTO", Path("AUTO")):
+        ladder_path = ROOT / "logs" / f"{args.strategy}_ladder_{clock.today():%Y%m%d}.csv"
+    else:
+        ladder_path = args.ladder_csv
+    ladder_csv = LadderCsvWriter(ladder_path) if ladder_path is not None else None
+    ladder = (
+        PaperLadderRunner(LadderConfig.from_params(ladder_params), lot_size, ladder_csv)
+        if ladder_csv is not None
+        else None
+    )
+
     def _sink(s: Snapshot, d: Decision) -> None:
+        if args.trace:
+            _print_trace(s, d)
+        if signal_csv is not None:
+            signal_csv.write(s, d)
+        if both_sides_csv is not None:
+            both_sides_csv.write(s, d)
+        if ladder is not None:
+            for ev in ladder.on_card(s, d):
+                log.info(
+                    "paper ladder",
+                    event=ev.event,
+                    side=ev.side,
+                    strike=ev.strike,
+                    price=ev.price,
+                    total_lots=ev.total_lots,
+                    avg_entry=ev.avg_entry,
+                    target=ev.target,
+                    stop=ev.stop,
+                    adds_used=ev.adds_used,
+                    pnl_rupees=ev.pnl_rupees,
+                    note=ev.note,
+                )
         if decisions is not None and conn is not None:
             _persist(decisions, conn, session, s, d, session_ids)
 
@@ -284,36 +663,44 @@ def main(argv: list[str] | None = None) -> int:
                 reason="fill",
             )
 
-    session = Session(
-        strategy=strategy,  # type: ignore[arg-type]
-        clock=clock,
-        order_manager=manager,
-        schedule=SessionSchedule(eod_flat_at=__import__("datetime").time(hh, mm)),
-        context=SessionContext(
-            trade_date=clock.today(),
-            underlying=args.underlying,
-            config_stamp=loaded.stamp,
-            lot_size=lot_size,
-            session_capital=args.capital,
-            params=params,
-        ),
-        run_plan=plan,
-        card_sink=_sink,
-        execution_sink=_exec_sink,
-        heartbeat=Heartbeat(clock=clock, alerter=alerter),
-        alerter=alerter,
-        metrics=Metrics(),
-        features=lambda snap: engine.compute(
-            inputs_for(
-                snap,
-                y_close=y_close,
-                strike_step=strike_step,
-                sma_fast=rolling.last_fast,
-                sma_slow=rolling.last_slow,
-                sma_signal=rolling.last_signal,
-            )
-        ),
-    )
+    try:
+        session = Session(
+            strategy=strategy,  # type: ignore[arg-type]
+            clock=clock,
+            order_manager=manager,
+            schedule=SessionSchedule(eod_flat_at=__import__("datetime").time(hh, mm)),
+            context=SessionContext(
+                trade_date=clock.today(),
+                underlying=args.underlying,
+                config_stamp=loaded.stamp,
+                lot_size=lot_size,
+                session_capital=args.capital,
+                params=params,
+                baselines=baselines_obj,
+            ),
+            run_plan=plan,
+            card_sink=_sink,
+            execution_sink=_exec_sink,
+            heartbeat=Heartbeat(clock=clock, alerter=alerter),
+            alerter=alerter,
+            metrics=Metrics(),
+            features=lambda snap: engine.compute(
+                inputs_for(
+                    snap,
+                    y_close=y_close,
+                    strike_step=strike_step,
+                    sma_fast=rolling.last_fast,
+                    sma_slow=rolling.last_slow,
+                    sma_signal=rolling.last_signal,
+                    broker_greeks=latest_greeks.get("v"),
+                )
+            ),
+        )
+    except AlgoFrameworkError as exc:
+        # e.g. a strategy that refuses to start until its params are set
+        # (IOF -> F-109). Print the actionable message, do not stack-trace.
+        print(f"\nsession did not start:\n{exc}", file=sys.stderr)
+        return 1
 
     if conn is not None:
         conn.execute(
@@ -342,30 +729,86 @@ def main(argv: list[str] | None = None) -> int:
         stamp=loaded.stamp,
     )
 
-    for snap, overlay in snapshots_from_rest(
+    scan_every = timedelta(minutes=args.scan_every) if args.scan_every > 0 else None
+    # Poll only as often as we actually scan. Without --scan-every, 3s. With it,
+    # one poll ~15s before each scan boundary -- capped at 280s so the snapshot
+    # is never older than the 300s staleness gate. This is what keeps a full-day
+    # session from approaching the account rate limit (F-089).
+    if args.interval is not None:
+        poll_interval = args.interval
+    elif scan_every is not None:
+        poll_interval = min(args.scan_every * 60.0 - 15.0, 280.0)
+    else:
+        poll_interval = 3.0
+    log.info(
+        "poll cadence", poll_interval_s=round(poll_interval, 1), scan_every_min=args.scan_every
+    )
+
+    last_scan: datetime | None = None
+    last_snap: Snapshot | None = None
+    for snap, overlay, greeks in snapshots_from_rest(
         source,
         underlying=args.underlying,
         expiry=expiry,
         clock=clock,
         caps=caps,
-        interval_seconds=args.interval,
+        interval_seconds=poll_interval,
         max_iterations=args.iterations,
     ):
+        latest_greeks["v"] = greeks
         # Feed the paper broker the REAL price so fills are simulated against
         # the market that actually existed.
         for (_strike, _opt), quote in snap.chain.items():
             broker.set_reference_price(quote.security_id, quote.ltp)
         # Update the trailing spot means BEFORE the strategy sees the snapshot.
         rolling.observe(snap.ts, snap.spot)
-        session.step(snap, overlay)
         if session.should_stop(clock.now()):
             break
+        # --scan-every: run the strategy on the requested cadence. A 20s
+        # tolerance so a poll that lands slightly early (the auto poll interval
+        # is scan_every - 15s) still counts as "this window".
+        if (
+            scan_every is not None
+            and last_scan is not None
+            and snap.ts - last_scan < scan_every - timedelta(seconds=20)
+        ):
+            continue
+        last_scan = snap.ts
+        # IOF (F-110): attach the index + ATM-leg 5m series and current VIX the
+        # pipeline reads. Once per scan -- ~4 extra /charts/intraday calls per
+        # --scan-every window. Absent inputs degrade the engine honestly.
+        if is_iof:
+            # An open ladder's leg is fetched even after spot walks away from
+            # it, or it would stop seeing its own target/stop (F-115).
+            held: tuple[tuple[float, str], ...] = ()
+            if ladder is not None and ladder.ladder.is_open():
+                held = ((ladder.ladder.strike, ladder.ladder.side),)
+            snap = _enrich_iof_snapshot(
+                snap, source, index_sid, vix_sid, clock=clock, extra_legs=held
+            )
+        session.step(snap, overlay)
+        last_snap = snap
 
     if conn is not None:
         conn.execute(
             "UPDATE sessions SET ended_at = ? WHERE session_id = ?",
             (clock.now().isoformat(), session.session_id),
         )
+    # The ladder is flat at EOD like every other position -- at the last price
+    # the feed gave us, or a REFUSED row if it gave none.
+    if ladder is not None and last_snap is not None:
+        ladder.flatten(last_snap, note="session end")
+    if signal_csv is not None:
+        signal_csv.close()
+        print(f"  signal log         {signal_csv_path}")
+    if both_sides_csv is not None:
+        both_sides_csv.close()
+        print(f"  both-sides log     {both_sides_path}")
+    if ladder_csv is not None:
+        ladder_csv.close()
+        pnls = [e.pnl_rupees for e in ladder.events if e.pnl_rupees is not None] if ladder else []
+        print(f"  ladder log         {ladder_path}")
+        print(f"  ladder trades      {len(pnls)} closed, net Rs{round(sum(pnls), 2)}")
 
     summary = session.summary()
     log.info("session end", **{k: v for k, v in summary.items() if k != "metrics"})
@@ -392,7 +835,55 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  position rows      {execlog.position_rows(session.session_id)}")
     else:
         print("  cards in DB        (persistence disabled: --no-persist)")
+
+    metrics_blk = summary.get("metrics")
+    latency = metrics_blk.get("latency", {}) if isinstance(metrics_blk, dict) else {}
+    if latency:
+        print("  latency (ms)")
+        for name, h in latency.items():
+            if not h["count"]:
+                continue
+            print(
+                f"    {name:<22} n={h['count']:<4} "
+                f"p50={h['p50_ms']} p95={h['p95_ms']} max={round(h['max_ms'], 2)}"
+            )
     return 0
+
+
+def _print_trace(snap: Snapshot, decision: Decision) -> None:
+    """Every dimension and the whole decision process, for `--trace`.
+
+    The strategy is pure and cannot print (lint); it puts everything on
+    `Decision.reasoning`. This renders that, per scan.
+    """
+    r = dict(decision.reasoning)
+    print(f"\n--- {snap.ts:%H:%M:%S} spot={snap.spot} verdict={decision.verdict.value} ---")
+    for side in ("CE", "PE"):
+        scores = r.get(f"scores_{side}")
+        if scores:
+            row = " ".join(f"{k}={v}" for k, v in scores.items())
+            print(
+                f"  {side}: {row}  raw={r.get(f'raw_{side}')} "
+                f"disc={r.get(f'cluster_discount_{side}')} adj={r.get(f'adj_{side}')}"
+                + (
+                    f" hard_skips={r.get(f'hard_skips_{side}')}"
+                    if r.get(f"hard_skips_{side}")
+                    else ""
+                )
+            )
+    for key in ("regime", "tier", "side", "adj", "conviction_bar", "live", "lots", "gate"):
+        if key in r:
+            print(f"  {key:<14} {r[key]}")
+    if r.get("anti_traps"):
+        print(f"  anti_traps     {r['anti_traps']}")
+    if r.get("risk_flags"):
+        print(f"  risk_flags     {r['risk_flags']}")
+    if r.get("targets"):
+        print(f"  targets        {r['targets']}")
+    if r.get("bracket"):
+        print(f"  PAPER BRACKET  {r['bracket']}")
+    if decision.degraded_inputs:
+        print(f"  degraded       {list(decision.degraded_inputs)}")
 
 
 def _persist(

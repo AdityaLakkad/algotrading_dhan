@@ -107,3 +107,164 @@ strategies:
 #   iv_solver_min: 0.0001
 #   iv_solver_max: 5.0
 #   iv_solver_tolerance: 0.00000001
+
+# ---------------------------------------------------------------------------
+# STRATEGY PARAMS — per-strategy threshold blocks.  strategy_params.<name>.
+# Opaque to the framework (core/config.py), hashed into the config stamp (I8),
+# read only by the strategy that owns them.
+#
+#   strategy_params.iof  IS iof_v2's consolidated iof/config/params.yaml (the
+#   working build the operator supplied).  IofStrategy refuses to start until
+#   these blocks are present (docs/FINDINGS.md F-109); it also needs the
+#   `pricing:` block above (F-013) for the ATM legs' IV/greeks.  Changing any
+#   value re-hashes the stamp and starts a NEW COHORT.
+# ---------------------------------------------------------------------------
+strategy_params:
+  iof:
+    indices:
+      NIFTY:     {security_id: 13, lot_size: 65, strike_step: 50,  d11_threshold_pct: 0.3}
+      BANKNIFTY: {security_id: 25, lot_size: 30, strike_step: 100, d11_threshold_pct: 0.5}
+      FINNIFTY:  {security_id: 27, lot_size: 60, strike_step: 50,  d11_threshold_pct: 0.3}
+      SENSEX:    {security_id: 51, lot_size: 20, strike_step: 100, d11_threshold_pct: 0.3}
+      BANKEX:    {security_id: 69, lot_size: 30, strike_step: 100, d11_threshold_pct: 0.5}
+    data:
+      vix_security_id: 21
+      chain_delay_s: 4
+      candle_tf_min: 5
+      oi_flag: true
+    regime:
+      crush_iv_chg_pct: -10.0
+      crush_vix_chg_pct: -7.0
+      expand_vix_min: 16.0
+      expand_require_vix_rising: true
+      expand_require_range_break: true
+      range_band_lo: 13.0
+      range_band_hi: 16.0
+      panic_override_vix: 20.0
+    dq:
+      iv_anomaly_pct: 150.0
+      price_lo: 0.5
+      price_hi: 5000.0
+      wrong_expiry_steps: 3
+      straddle_parity_pct_of_spot: 0.1
+      pcr_conflict: 1.8
+    events:
+      timed_block_min: 60
+    oi_guard:
+      min_oi_base: 100000
+      zero_base_cap: 1.0
+      min_doi_abs: 10000
+      zero_base_min_doi_abs: 10000
+    dims:
+      dim_max: {d1: 5, d2: 4, d3: 3, d4: 1, d5: 3, d6: 2, d7: 3, d8: 3, d9: 2, d10: 3, d11: 2, d12: 2}
+      d1: {b5: 5.0, b4: 2.0, b3: 0.0, b2: -1.0, b1: -5.0}
+      d2: {near_steps: 3, mid_steps: 5, dom_cap_ratio: 3.0, dom_cap_score: 2}
+      d3:
+        t3: {oi: 1000000, vol: 5000000}
+        t2: {oi: 1000000, vol: 2000000}
+        t1: {oi: 500000,  vol: 500000}
+        stale: {oi: 1000000, vol_below: 100000}
+      d5: {b3: 10.0, b2: 5.0, b1: 1.0, thin_vol: 500000, thin_cap: 2}
+      d6: {full_lo: 0.35, full_hi: 0.55, half_lo: 0.25, half_hi: 0.65}
+      d7:
+        switch_time: "12:00"
+        prenoon: {b3: 0.20, b1: 0.60, bm1: 1.00}
+        ce_pcr: {b3: 1.30, b2: 1.10, b1: 0.95, b0: 0.80}
+        pe_pcr: {b3: 0.70, b2: 0.90, b1: 1.05, b0: 1.20}
+        reduce_lot_at: -2
+        guard: {min_live_strikes_per_side: 5, conc_cap: 5.0}
+      d8: {late_override_time: "13:30", c_base: -2, c_noon_time: "12:00", c_noon: -3,
+           a_score: 3, b_t1: "10:30", b_t2: "11:30", b_t3: "12:30", b_s1: 3, b_s2: 2, b_s3: 1, b_s0: 0}
+      d9: {body_neutral: 0.30, vv_cap_below: 1.5, vv_cap_score: 1, dte_cap: 3, dte_cap_score: 1,
+           retrace_lookback: 3, clamp_lo: -2, clamp_hi: 2, proxy_move: 0.1}
+      d10: {vega_ok: -1.0, vega_bad: -5.0, theta_dte_bad: 3, theta_late: "13:30",
+            theta_dte_good: 7, theta_good_before: "13:00", gamma_near_pct: 0.4, gamma_mid_pct: 1.0}
+      d12: {b2: -2.0, b1: 1.0, b0: 3.0}
+    clusters:
+      volatility: {dims: [d1, d8, d10, d12], rules: [[4, -3], [3, -2], [2, -1]]}
+      flow:       {dims: [d2, d4, d7],  all_max_discount: -1}
+      momentum:   {dims: [d5, d9, d11], all_max_discount: -1}
+    weights:
+      decision_source: "static"
+      clamp_lo: 0.4
+      clamp_hi: 2.2
+      profiles:
+        expiry_day:      {d10: 1.7, d7: 1.5, d1: 1.3, d6: 1.2, d4: 1.2, d5: 0.8, d11: 0.8}
+        expiry_t1:       {d10: 1.5, d7: 1.4, d1: 1.2}
+        closing_session: {d10: 1.4, d8: 1.3, d2: 1.2, d7: 1.2, d5: 0.8}
+        regime_c_crush:  {d1: 1.5, d10: 1.4, d12: 1.3, d5: 0.7, d9: 0.8, d11: 0.7}
+        risk_off:        {d12: 1.4, d10: 1.3, d1: 1.2, d4: 1.2, d3: 1.2, d5: 0.7, d9: 0.8, d11: 0.7}
+        vix_panic:       {d1: 1.4, d10: 1.4, d3: 1.3}
+        trending:        {d11: 1.3, d9: 1.2, d5: 1.2, d7: 0.7}
+        range_bound:     {d7: 1.3, d4: 1.2, d11: 0.7}
+        event_near:      {d1: 1.3, d12: 1.3, d2: 0.9, d5: 0.8}
+        thin_liquidity:  {d3: 1.5}
+    context:
+      opening_before: "09:45"
+      midday_from: "12:30"
+      closing_from: "13:30"
+      risk_off_move: -0.3
+      range_bound_move: 0.2
+      vix_panic: 20.0
+    tiers:
+      t1: {d1_min: 4, d2_min: 3}
+      t2_sum_min: 4
+      table:
+        - [26, 33, ENTER, 2, 1]
+        - [21, 25, ENTER, 2, 1]
+        - [16, 20, ENTER, 1, 1]
+        - [12, 15, WATCH, 0, 0]
+    conviction:
+      live_min: 21
+      d12_expensive_min: 23
+      many_flags_min: 24
+      many_flags_n: 3
+      live_max_lots: 2
+    antitrap:
+      at3_move_pct: 0.20
+      at4_d1_min: 3
+      at4_dirmove_pct: 0.30
+      at6_vv_min: 1.5
+      at6_d11_min: 1
+      at6_d2_min: 3
+      at5_vv_min: 1.5
+      at7: {dislocation_fire_pct: -2.5}
+    targets:
+      straddle: {before: "12:00", entry_max: 200.0, gain_max_pct: 30.0, fracs: [0.20, 0.35, 0.55]}
+      candle:   {n_closed: 3, body_thresh: 0.40, body_mult: 2.0, mults: [3.0, 6.0, 10.0]}
+      backup_sl: {dte_ge3: 0.78, dte_le2: 0.85}
+      conservative_cap_mult: 1.5
+      floors: {t1: [30.0, 25.0], t2: [60.0, 45.0], t3: [100.0, 75.0]}
+      net_floor_rs: 750.0
+      ordering_eps: 0.05
+      spot_sl_pct: 0.4
+      booking: {t1_frac: 0.5, t2_frac: 0.25, eod: "15:25"}
+    # -- OPERATOR RULE 2026-09-27: side-divergence override (NOT from iof_v2) --
+    # |adj_CE - adj_PE| > min_spread promotes the chosen side to a live ENTER
+    # regardless of tier or decision band. Anti-traps still veto it.
+    # Setting this changes the config stamp -> a NEW COHORT (STRATEGY.md Part 5).
+    spread_rule:
+      enabled: true
+      min_spread: 5.0         # strictly greater than
+      lots: 1                 # floor when the table awarded none; capped at conviction.live_max_lots
+
+    # -- STRATEGY.md Part 3.2 paper-bracket experiment (NOT scoring params) --
+    bracket_lots: 10
+    bracket_target_rupees: 4.0
+    bracket_stop_rupees: 10.0
+    paper_execute: false      # true -> a live IOF card becomes a PAPER order
+
+    # -- OPERATOR EXPERIMENT 2026-09-27: the averaging ladder --------------
+    # Runs ALONGSIDE the 4/10 bracket above, as a separate simulated log
+    # (logs/<strategy>_ladder_<date>.csv). Places no orders.
+    ladder:
+      enabled: true
+      lots: 10                # per tranche; the same count is added each time
+      target_rupees: 3.0      # avg_entry + 3
+      stop_rupees: 8.0        # avg_entry - 8
+      max_adds: 3             # average down 3 times; the 4th stop flattens
+      # Which strike the ladder BUYS, relative to the ATM the engine SCORES on
+      # (operator 2026-09-27). itm_1 = CE one step below ATM, PE one step above:
+      # higher delta, less time value, than the ATM leg. atm | itm_1 | otm_1.
+      # An unusable offset strike REFUSES the trade -- it never falls back to ATM.
+      strike_selection: itm_1

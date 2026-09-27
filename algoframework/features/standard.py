@@ -98,6 +98,82 @@ def _iv_atm(inputs: Mapping[str, Any]) -> float | None:
     return iv * 100.0
 
 
+def _atm_greeks(inputs: Mapping[str, Any]) -> Any:
+    """IV + greeks for the ATM CE **and** PE, as `{"ce": {...}, "pe": {...}}`.
+
+    IV is in PERCENTAGE POINTS. Each side dict has `iv, delta, gamma, vega,
+    theta`, any of which is `None` when the solve or the greeks are undefined.
+    Returns None (feature unavailable, NAMED) when `pricing` is absent
+    (F-013) or there is no ATM strike. Broker greeks are never substituted
+    (GUARDRAILS.md section 2 rule 11).
+
+    IOF's D1/D6/D10/D12 score each side against its own leg, so both are here.
+    """
+    from algoframework.features.pricing import compute_greeks, implied_volatility, year_fraction
+
+    pricing = inputs.get("pricing")
+    if pricing is None:
+        return None
+    snap = inputs["snapshot"]
+    atm = chain_features.atm_strike(_chain(inputs), snap.spot)
+    if atm is None:
+        return None
+
+    out: dict[str, dict[str, float | None]] = {}
+    for key, is_call in (("ce", True), ("pe", False)):
+        quote = snap.chain.get((atm, "CE" if is_call else "PE"))
+        if quote is None:
+            out[key] = {n: None for n in ("iv", "delta", "gamma", "vega", "theta")}
+            continue
+        t = year_fraction(snap.ts, quote.expiry, pricing)
+        price = quote.mid if pricing.iv_price_basis == "mid" else quote.ltp
+        iv = implied_volatility(price, snap.spot, atm, t, pricing, is_call=is_call)
+        greeks = (
+            compute_greeks(snap.spot, atm, t, iv, pricing, is_call=is_call)
+            if iv is not None
+            else None
+        )
+        out[key] = {
+            "iv": iv * 100.0 if iv is not None else None,
+            "delta": greeks.delta if greeks else None,
+            "gamma": greeks.gamma if greeks else None,
+            "vega": greeks.vega if greeks else None,
+            "theta": greeks.theta if greeks else None,
+        }
+    return out
+
+
+def _atm_broker_greeks(inputs: Mapping[str, Any]) -> Any:
+    """ATM CE/PE IV + greeks **as the broker published them** on the chain.
+
+    IV comes from `OptionQuote.iv_broker`; delta/gamma/theta/vega from the
+    parallel `broker_greeks` mapping the runner passes in. Shape matches
+    `atm_greeks` (`{"ce": {...}, "pe": {...}}`, IV in percentage points).
+
+    GUARDRAILS.md section 2 rule 11 says computed BSM is preferred over broker
+    values -- but the `iof` strategy's reference build reads Dhan's own IV/delta
+    directly and has no BSM at all (docs/FINDINGS.md F-112), and matching it
+    exactly (same cohort) beats a BSM number fitted to guessed inputs.
+    """
+    snap = inputs["snapshot"]
+    atm = chain_features.atm_strike(_chain(inputs), snap.spot)
+    if atm is None:
+        return None
+    bg = inputs.get("broker_greeks") or {}
+    out: dict[str, dict[str, float | None]] = {}
+    for key, opt in (("ce", "CE"), ("pe", "PE")):
+        quote = snap.chain.get((atm, opt))
+        g = bg.get((atm, opt)) if isinstance(bg, Mapping) else None
+        out[key] = {
+            "iv": quote.iv_broker if quote is not None else None,
+            "delta": getattr(g, "delta", None),
+            "gamma": getattr(g, "gamma", None),
+            "vega": getattr(g, "vega", None),
+            "theta": getattr(g, "theta", None),
+        }
+    return out
+
+
 def build_engine() -> FeatureEngine:
     """Every feature the framework can compute from a snapshot alone.
 
@@ -165,6 +241,20 @@ def build_engine() -> FeatureEngine:
                 source="ARCHITECTURE.md section 2 (BSM in-framework); inputs are F-013",
             ),
             FeatureSpec(
+                name="atm_greeks",
+                compute=_atm_greeks,
+                requires=frozenset({"snapshot", "pricing"}),
+                degrades="per-side IV/greeks unavailable; IOF D1/D6/D10/D12 cannot score",
+                source="ARCHITECTURE.md section 2 (BSM in-framework); inputs are F-013",
+            ),
+            FeatureSpec(
+                name="atm_broker_greeks",
+                compute=_atm_broker_greeks,
+                requires=frozenset({"snapshot"}),
+                degrades="broker IV/greeks unavailable; IOF (which uses them) cannot score",
+                source="Dhan chain payload (implied_volatility + greeks); F-112",
+            ),
+            FeatureSpec(
                 name="sma_fast",
                 compute=lambda i: i.get("sma_fast"),
                 degrades="fast spot SMA still warming; no crossover signal yet",
@@ -197,6 +287,7 @@ def inputs_for(
     sma_fast: float | None = None,
     sma_slow: float | None = None,
     sma_signal: str | None = None,
+    broker_greeks: Any = None,
 ) -> dict[str, Any]:
     """Assemble the input mapping the engine consumes.
 
@@ -214,4 +305,5 @@ def inputs_for(
         "sma_fast": sma_fast,
         "sma_slow": sma_slow,
         "sma_signal": sma_signal,
+        "broker_greeks": broker_greeks,
     }

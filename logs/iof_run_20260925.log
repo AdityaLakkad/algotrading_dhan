@@ -1,0 +1,273 @@
+HTTP Request: POST https://api.dhan.co/v2/optionchain/expirylist "HTTP/1.1 200 OK"
+{"degraded": ["oi_concentration_atm"], "event": "capability check", "level": "info", "outcome": "run_degraded", "timestamp": "2026-09-25T09:26:51.283280"}
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+{"event": "session inputs", "level": "info", "strike_step": 50.0, "timestamp": "2026-09-25T09:26:51.345771", "y_close": 23063.1}
+HTTP Request: POST https://api.dhan.co/v2/charts/historical "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/historical "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+{"base_late": false, "event": "iof baseline locked", "hv30": 8.217154416923842, "iv_base_ce": 12.53513231929983, "iv_base_pe": 9.774759419821057, "level": "info", "regime": "B", "timestamp": "2026-09-25T09:26:51.530600", "vix_base": 12.38, "vix_prev": 10.35, "y_high": 23281.95, "y_low": 23046.15}
+{"event": "session start", "expiry": "2026-09-29", "level": "info", "lot_size": 65, "session_id": "NIFTY-20260925-30bac319", "stamp": "dbd38f61", "strategy": "iof", "timestamp": "2026-09-25T09:26:51.532887"}
+{"event": "poll cadence", "level": "info", "poll_interval_s": 280.0, "scan_every_min": 5.0, "timestamp": "2026-09-25T09:26:51.532983"}
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:26:54 spot=23083.25 verdict=watch ---
+  CE: d1=3 d2=4 d3=3 d4=1 d5=1 d6=2 d7=-1 d8=3 d9=1 d10=2 d11=0 d12=-1  raw=18 disc=0 adj=18
+  PE: d1=2 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=-2 d10=2 d11=0 d12=-1  raw=6 disc=0 adj=6 hard_skips=['d9_bearish_candles']
+  regime         B
+  tier           T2
+  side           CE
+  adj            18
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 179.4, 't2': 213.56, 't3': 259.11, 'sl': 104.4, 'r': 29.45, 'spot_sl': 22990.92, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:31:34 spot=23112.65 verdict=skip ---
+  CE: d1=0 d2=4 d3=3 d4=1 d5=2 d6=1 d7=1 d8=3 d9=1 d10=0 d11=1 d12=-1  raw=16 disc=0 adj=16 hard_skips=['d1_iv_crush']
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=-2 d10=2 d11=-1 d12=-1  raw=8 disc=-1 adj=7 hard_skips=['d9_bearish_candles']
+  regime         B
+  tier           None
+  side           CE
+  adj            16
+  live           False
+  lots           0
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:36:15 spot=23100.7 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=2 d7=1 d8=3 d9=-1 d10=0 d11=1 d12=-1  raw=9 disc=0 adj=9 hard_skips=['d1_iv_crush']
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=0 d10=2 d11=-1 d12=-1  raw=10 disc=-1 adj=9
+  regime         B
+  tier           T2
+  side           PE
+  adj            9
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:40:55 spot=23068.5 verdict=skip ---
+  CE: d1=0 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=3 d9=-2 d10=0 d11=0 d12=-1  raw=6 disc=0 adj=6 hard_skips=['d1_iv_crush', 'd9_bearish_candles']
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=1 d10=2 d11=0 d12=-1  raw=12 disc=-1 adj=11
+  regime         B
+  tier           T2
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:45:35 spot=23061.05 verdict=watch ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=1 d7=-1 d8=3 d9=-2 d10=1 d11=0 d12=-1  raw=6 disc=0 adj=6 hard_skips=['d9_bearish_candles']
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=2 d10=2 d11=0 d12=-1  raw=13 disc=-1 adj=12
+  regime         B
+  tier           T2
+  side           PE
+  adj            12
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  targets        {'method': 'STRADDLE', 't1': 140.43, 't2': 175.81, 't3': 223.0, 'sl': 72.73, 'r': 20.52, 'spot_sl': 23153.29, 'spot_sl_basis': 'pct', 'booking': {'t1_frac': 0.5, 't2_frac': 0.25, 'eod': '15:25'}}
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:50:16 spot=23051.75 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=3 d9=0 d10=1 d11=0 d12=-1  raw=9 disc=0 adj=9
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=1 d10=2 d11=0 d12=-1  raw=12 disc=-1 adj=11
+  regime         B
+  tier           T2
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:54:56 spot=23047.25 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=3 d9=0 d10=1 d11=0 d12=-1  raw=9 disc=0 adj=9
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=1 d10=2 d11=0 d12=-1  raw=12 disc=-1 adj=11
+  regime         B
+  tier           T2
+  side           PE
+  adj            11
+  live           False
+  lots           0
+  anti_traps     ['AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+
+--- 09:59:37 spot=23058.15 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=2 d7=-1 d8=3 d9=-1 d10=1 d11=0 d12=-1  raw=8 disc=0 adj=8
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=0 d10=2 d11=0 d12=-1  raw=11 disc=-1 adj=10
+  regime         B
+  tier           T2
+  side           PE
+  adj            10
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT4', 'AT6']
+  risk_flags     ['d7_reduce_lot', 'd12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow', 'supertrend']
+HTTP Request: POST https://api.dhan.co/v2/optionchain "HTTP/1.1 200 OK"
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+HTTP Request: POST https://api.dhan.co/v2/charts/intraday "HTTP/1.1 200 "
+Traceback (most recent call last):
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+        pool_request.request
+    )
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+         ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno 8] nodename nor servname provided, or not known
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/algoframework/data/sources/dhan_rest.py", line 127, in _post
+    response = self._client.post(url, json=dict(body), headers=self._headers())
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_client.py", line 1144, in post
+    return self.request(
+           ~~~~~~~~~~~~^
+        "POST",
+        ^^^^^^^
+    ...<11 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.1/Frameworks/Python.framework/Versions/3.14/lib/python3.14/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/.venv/lib/python3.14/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno 8] nodename nor servname provided, or not known
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/algoframework/cli/run_paper.py", line 805, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/algoframework/cli/run_paper.py", line 658, in main
+    for snap, overlay, greeks in snapshots_from_rest(
+                                 ~~~~~~~~~~~~~~~~~~~^
+        source,
+        ^^^^^^^
+    ...<5 lines>...
+        max_iterations=args.iterations,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/algoframework/cli/run_paper.py", line 94, in snapshots_from_rest
+    chain = source.chain(NIFTY_SCRIP, expiry, underlying=underlying)
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/algoframework/data/sources/dhan_rest.py", line 188, in chain
+    payload = self._post(
+        CHAIN_URL,
+    ...<4 lines>...
+        },
+    )
+  File "/Users/aditya.lakkad/personal/algotrading_dhan/algoframework/data/sources/dhan_rest.py", line 129, in _post
+    raise DataError(f"network error calling {url}: {exc}", reason="dhan_network") from exc
+algoframework.core.errors.DataError: [dhan_network] network error calling https://api.dhan.co/v2/optionchain: [Errno 8] nodename nor servname provided, or not known
+
+--- 10:04:17 spot=23074.25 verdict=skip ---
+  CE: d1=1 d2=0 d3=3 d4=1 d5=0 d6=1 d7=1 d8=3 d9=0 d10=1 d11=0 d12=-1  raw=10 disc=0 adj=10
+  PE: d1=5 d2=0 d3=3 d4=0 d5=0 d6=2 d7=-3 d8=3 d9=-1 d10=2 d11=0 d12=-1  raw=10 disc=-1 adj=9
+  regime         B
+  tier           T3
+  side           CE
+  adj            10
+  live           False
+  lots           0
+  anti_traps     ['AT2', 'AT3', 'AT6']
+  risk_flags     ['d12_expensive']
+  degraded       ['atm_greeks', 'iv', 'sma_fast', 'sma_signal', 'sma_slow']
