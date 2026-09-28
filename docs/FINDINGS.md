@@ -1477,6 +1477,23 @@ included), the decision bands and the regime-C crush veto. It does **not**
 override the DQ/event gates, which return before any side is scored — there is
 no spread to evaluate on such a card.
 
+**Revision, 2026-09-27 (operator).** The threshold was tightened:
+
+> there should be spread difference of atleast 10, and one side score should be
+> above 15, if both are close its a no go
+
+Now `spread >= spread_rule.min_spread (10)` **and**
+`chosen.adj > spread_rule.min_side_score (15)`. Two boundaries decided, flagged
+for the operator:
+
+5. **"at least 10" is inclusive** (`>=`); **"above 15" is strict** (`>`).
+6. **"one side" = the chosen side** — the side that would be traded. When both
+   sides are viable it is the higher-scoring one, so this is the same thing. When
+   the other side hard-skipped, the chosen (viable) side must itself clear 15; a
+   hard-skipped side scoring above 15 does not qualify the trade.
+
+This is another config-stamp change — a further new cohort from this point.
+
 ## F-115 — the averaging-ladder paper experiment (+Rs3 / -Rs8, 3 adds)
 **Status:** ✅ **IMPLEMENTED (2026-09-27), operator-directed**
 **Phase:** 3 / 5
@@ -1576,3 +1593,12 @@ experiments now differ in *both* bracket and strike.
 4. **The held leg is fetched every scan** (see the F-115 defect note): the
    traded strike is by construction *not* the ATM, so without `extra_legs` the
    ladder would never see its own candles at all — not merely after a drift.
+
+**Revision, 2026-09-27 (operator): ITM → OTM.** The operator changed the traded
+leg to **one step out of the money**: `strike_selection: otm_1`, i.e.
+`{CE: +1, PE: -1}` — a CE signal buys the strike *above* ATM, a PE signal the
+strike *below*. Scoring still reads ATM; the refuse-never-fallback rule is
+unchanged. Consequence for boundary 3 above, reversed: an OTM leg is *cheaper*
+than ATM, so the unchanged ₹3/₹8 bracket is now a *larger* percentage move on
+it — tighter in risk terms, and the ₹3 target needs a bigger relative move to
+hit. Config-stamp change → a new cohort.

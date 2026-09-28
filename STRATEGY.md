@@ -385,7 +385,7 @@ Full rationale and the boundaries that were decided rather than stated: **F-115*
 
 ### 3.4 The side-divergence override (operator, 2026-09-27)
 
-`|adj_CE − adj_PE| > 5` promotes the chosen side to a **live ENTER** regardless
+`|adj_CE − adj_PE| ≥ 10` **and** the chosen side's `adj > 15` promotes the chosen side to a **live ENTER** regardless
 of tier (T3 included) and of the decision band in Step 11. Anti-traps (Step 12)
 still veto it — they can only restrict, never promote — and a hard-skipped leg is
 never rescued. `strategy_params.iof.spread_rule`; see **F-114**.

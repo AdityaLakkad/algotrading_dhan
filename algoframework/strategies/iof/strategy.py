@@ -59,8 +59,9 @@ BRACKET_STOP_RUPEES = 10.0
 #: Which strike the LADDER trades, relative to the ATM the engine scores on
 #: (operator, 2026-09-27: "when we are monitoring data for signals we wanna use
 #: ATM, but whenever we are trading we wanna use +1 -1 strikes"). Signed in
-#: STEPS, per side. `itm_1` -- the operator's choice -- buys the strike one step
-#: IN the money: higher delta and less time value than the ATM leg.
+#: STEPS, per side. `otm_1` -- the operator's choice (revised from `itm_1` on
+#: 2026-09-27) -- buys the strike one step OUT of the money: cheaper per lot,
+#: lower delta and more time value than the ATM leg.
 #:
 #: Scoring is untouched: `run_signal` still reads the ATM row for all 12
 #: dimensions, the anti-traps and the native targets.
@@ -118,7 +119,7 @@ class IofStrategy(StrategyBase):
                 "bracket_stop": float(cfg.get("bracket_stop_rupees", BRACKET_STOP_RUPEES)),
                 "paper_execute": bool(cfg.get("paper_execute", False)),
                 "strike_selection": str(
-                    dict(cfg.get("ladder") or {}).get("strike_selection", "itm_1")
+                    dict(cfg.get("ladder") or {}).get("strike_selection", "otm_1")
                 ),
                 "strike_step": float(cfg["indices"][ctx.underlying].get("strike_step", 50.0)),
                 "open_position": False,

@@ -240,12 +240,14 @@ strategy_params:
       spot_sl_pct: 0.4
       booking: {t1_frac: 0.5, t2_frac: 0.25, eod: "15:25"}
     # -- OPERATOR RULE 2026-09-27: side-divergence override (NOT from iof_v2) --
-    # |adj_CE - adj_PE| > min_spread promotes the chosen side to a live ENTER
-    # regardless of tier or decision band. Anti-traps still veto it.
+    # |adj_CE - adj_PE| >= min_spread AND chosen side adj > min_side_score
+    # promotes the chosen side to a live ENTER regardless of tier or decision
+    # band. Close sides are a no-go. Anti-traps still veto it.
     # Setting this changes the config stamp -> a NEW COHORT (STRATEGY.md Part 5).
     spread_rule:
       enabled: true
-      min_spread: 5.0         # strictly greater than
+      min_spread: 10.0        # at least (>=)
+      min_side_score: 15.0    # the chosen side's adj, strictly greater than
       lots: 1                 # floor when the table awarded none; capped at conviction.live_max_lots
 
     # -- STRATEGY.md Part 3.2 paper-bracket experiment (NOT scoring params) --
@@ -264,7 +266,7 @@ strategy_params:
       stop_rupees: 8.0        # avg_entry - 8
       max_adds: 3             # average down 3 times; the 4th stop flattens
       # Which strike the ladder BUYS, relative to the ATM the engine SCORES on
-      # (operator 2026-09-27). itm_1 = CE one step below ATM, PE one step above:
-      # higher delta, less time value, than the ATM leg. atm | itm_1 | otm_1.
+      # (operator 2026-09-27, revised ITM -> OTM). otm_1 = CE one step above ATM,
+      # PE one step below: cheaper, lower delta, than the ATM leg. atm | itm_1 | otm_1.
       # An unusable offset strike REFUSES the trade -- it never falls back to ATM.
-      strike_selection: itm_1
+      strike_selection: otm_1

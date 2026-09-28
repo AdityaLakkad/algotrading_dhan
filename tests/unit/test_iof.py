@@ -404,8 +404,8 @@ def test_a_live_card_opens_the_paper_bracket(monkeypatch) -> None:  # type: igno
 
 # -- the operator's side-divergence rule, 2026-09-27 -------------------
 #
-# |adj_CE - adj_PE| > spread_rule.min_spread promotes the chosen side to a LIVE
-# ENTER regardless of tier or decision band. Anti-traps still veto it. This is
+# |adj_CE - adj_PE| >= spread_rule.min_spread AND the chosen side's adj >
+# spread_rule.min_side_score promotes the chosen side to a LIVE ENTER regardless of tier or decision band. Anti-traps still veto it. This is
 # NOT an iof_v2 rule -- it is an operator instruction, and enabling it changes
 # the config stamp, i.e. starts a new cohort (STRATEGY.md Part 5).
 
@@ -445,6 +445,26 @@ def test_a_narrow_spread_leaves_the_verdict_alone() -> None:
     c = _bands_out_of_reach(cfg())
     c["spread_rule"]["min_spread"] = 50.0  # 22 no longer clears it
     card = run_signal(expansion_snapshot(), c)
+    assert card["spread_rule_fired"] is False
+    assert card["verdict"] == "SKIP"
+    assert card["live"] is False
+
+
+def test_a_spread_exactly_at_the_minimum_fires() -> None:
+    """'At least 10' -- the spread edge is inclusive."""
+    c = _bands_out_of_reach(cfg())
+    c["spread_rule"]["min_spread"] = 22.0  # CE 28 vs PE 6 -> exactly 22
+    card = run_signal(expansion_snapshot(), c)
+    assert card["spread_rule_fired"] is True
+    assert card["verdict"] == "ENTER"
+
+
+def test_a_wide_spread_between_weak_sides_is_a_no_go() -> None:
+    """The chosen side must itself score above min_side_score."""
+    c = _bands_out_of_reach(cfg())
+    c["spread_rule"]["min_side_score"] = 28.0  # CE adj 28 is not > 28
+    card = run_signal(expansion_snapshot(), c)
+    assert card["side_spread"] == 22
     assert card["spread_rule_fired"] is False
     assert card["verdict"] == "SKIP"
     assert card["live"] is False
@@ -491,14 +511,19 @@ def test_the_rule_never_rescues_a_hard_skipped_leg() -> None:
 
 def test_the_shipped_config_carries_the_operators_numbers() -> None:
     c = cfg()
-    assert c["spread_rule"] == {"enabled": True, "min_spread": 5.0, "lots": 1}
+    assert c["spread_rule"] == {
+        "enabled": True,
+        "min_spread": 10.0,
+        "min_side_score": 15.0,
+        "lots": 1,
+    }
     assert c["ladder"] == {
         "enabled": True,
         "lots": 10,
         "target_rupees": 3.0,
         "stop_rupees": 8.0,
         "max_adds": 3,
-        "strike_selection": "itm_1",
+        "strike_selection": "otm_1",
     }
 
 

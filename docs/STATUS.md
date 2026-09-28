@@ -44,11 +44,11 @@ make gate PHASE=0             # PHASE=0 / 1 / 2 / 4 / 5
 **The two 2026-09-27 operator changes** (read F-114 / F-115 before touching
 either — each names the boundaries that were decided rather than stated):
 
-* **F-114, the spread rule.** `|adj_CE - adj_PE| > 5` promotes the chosen side
+* **F-114, the spread rule.** `|adj_CE - adj_PE| >= 10` and chosen `adj > 15` promotes the chosen side
   to a live ENTER regardless of tier or decision band. Anti-traps still veto it;
   a hard-skipped leg is never rescued. `strategy_params.iof.spread_rule`.
-* **F-116, the traded leg.** The ladder buys **one strike ITM** (CE below ATM,
-  PE above); scoring still reads ATM. An unusable offset strike refuses the
+* **F-116, the traded leg.** The ladder buys **one strike OTM** (CE above ATM,
+  PE below); scoring still reads ATM. An unusable offset strike refuses the
   trade rather than falling back. The 4/10 bracket still trades ATM.
 * **F-115, the averaging ladder.** A *second* paper experiment beside the Part
   3.2 4/10 bracket: +Rs3 / -Rs8 off the running average, averaging down 3 times,

@@ -235,9 +235,11 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
     conv = T.conviction_gate(verdict, tr, chosen["adj"], table_lots, rf, forced, cfg)
 
     # -- OPERATOR RULE, 2026-09-27: side-divergence override ------------------
-    # NOT from iof_v2. `|adj_CE - adj_PE| > spread_rule.min_spread` promotes the
-    # chosen side to a LIVE ENTER regardless of tier (T3 included) and of the
-    # decision band, bypassing the conviction gate.
+    # NOT from iof_v2. `|adj_CE - adj_PE| >= spread_rule.min_spread` AND the
+    # chosen side's `adj > spread_rule.min_side_score` promotes the chosen side
+    # to a LIVE ENTER regardless of tier (T3 included) and of the decision band,
+    # bypassing the conviction gate. Two close sides, or a wide spread between
+    # two weak sides, is a no-go (operator revision of 2026-09-27, F-114).
     #
     # Anti-traps still restrict -- STRATEGY.md Step 12: "these can only restrict,
     # never promote" -- so AT1/2/3/6/7 (`forced`) and AT4 block the promotion.
@@ -248,7 +250,11 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
     card["side_spread"] = round(spread, 2)
     card["spread_rule_fired"] = False
     sr = cfg.get("spread_rule") or {}
-    if bool(sr.get("enabled")) and spread > float(sr["min_spread"]):
+    if (
+        bool(sr.get("enabled"))
+        and spread >= float(sr["min_spread"])
+        and chosen["adj"] > float(sr["min_side_score"])
+    ):
         if forced or at4:
             card["reasons"].append(f"spread rule |adj_CE-adj_PE|={spread:.2f} blocked by anti-trap")
         else:
@@ -262,7 +268,8 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
                     cfg["conviction"]["live_max_lots"],
                 ),
                 "reason": (
-                    f"spread rule: |adj_CE-adj_PE|={spread:.2f} > {sr['min_spread']} -> live ENTER"
+                    f"spread rule: |adj_CE-adj_PE|={spread:.2f} >= {sr['min_spread']} and "
+                    f"{chosen['side']} adj={chosen['adj']} > {sr['min_side_score']} -> live ENTER"
                 ),
             }
 
