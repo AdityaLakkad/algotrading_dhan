@@ -250,6 +250,18 @@ strategy_params:
       min_side_score: 15.0    # the chosen side's adj, strictly greater than
       lots: 1                 # floor when the table awarded none; capped at conviction.live_max_lots
 
+    # -- OPERATOR RULE 2026-10-14: one-sided dominance (F-121) ---------------
+    # An ADDITIONAL live-ENTER trigger beside spread_rule (either promotes).
+    # chosen adj > min_side_score AND other side's adj < max_other_score
+    # -> BUY that side. Anti-traps still veto; hard skips are never rescued.
+    dominance_rule:
+      enabled: true
+      min_side_score: 12.0    # the chosen side's adj, strictly greater than
+      max_other_score: 2.0    # the other side's adj, strictly less than
+      lots: 10                # operator's number; the card is still capped at
+                              # conviction.live_max_lots -- the paper books size
+                              # from ladder.lots / bracket_lots (both 10)
+
     # -- STRATEGY.md Part 3.2 paper-bracket experiment (NOT scoring params) --
     bracket_lots: 10
     bracket_target_rupees: 4.0
@@ -266,7 +278,8 @@ strategy_params:
       stop_rupees: 8.0        # avg_entry - 8
       max_adds: 3             # average down 3 times; the 4th stop flattens
       # Which strike the ladder BUYS, relative to the ATM the engine SCORES on
-      # (operator 2026-09-27, revised ITM -> OTM). otm_1 = CE one step above ATM,
-      # PE one step below: cheaper, lower delta, than the ATM leg. atm | itm_1 | otm_1.
+      # (operator 2026-09-27 ITM -> OTM; 2026-10-06 OTM -> ATM). atm = the strike
+      # nearest spot, the same row the engine scores on. otm_1 = CE one step above
+      # ATM, PE one step below. atm | itm_1 | otm_1.
       # An unusable offset strike REFUSES the trade -- it never falls back to ATM.
-      strike_selection: otm_1
+      strike_selection: atm

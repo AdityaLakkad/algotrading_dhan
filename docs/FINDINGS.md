@@ -1602,3 +1602,238 @@ unchanged. Consequence for boundary 3 above, reversed: an OTM leg is *cheaper*
 than ATM, so the unchanged ₹3/₹8 bracket is now a *larger* percentage move on
 it — tighter in risk terms, and the ₹3 target needs a bigger relative move to
 hit. Config-stamp change → a new cohort.
+
+## F-117 — 2026-09-29: the scheduled paper session could not start on this host (OPEN: operator)
+
+Four faults, found in order, each masking the next:
+
+1. **Cron `timeout -s INT 6h32m`.** GNU `timeout` takes one unit; `6h32m` is
+   rejected and `run_paper` never ran. It was also the wrong length: 09:16 +
+   6h32m = 15:48, not the 15:32 the crontab comment states (= `376m`).
+   *Fixed 2026-09-29 by operator request: `376m`, `--eod-flat 15:25`, and a
+   08:55 `dump scripmaster` job feeding `--scripmaster`. Backup: `~/crontab.bak.20260929`.*
+2. **`--scripmaster` defaults to a test fixture** (`tests/fixtures/scripmaster/
+   dhan_scrip_master_nifty_20260826.csv`, expiries 09-01 and 09-08 only), so any
+   later expiry fails `strike_step` with 0 strikes. Earlier runs were on another
+   machine. Worked around by pulling a fresh file into `state/scripmaster/` and
+   passing it explicitly. **Question:** should the default be a fresh daily pull
+   rather than a fixture? A live session defaulting to a test fixture is a trap.
+3. **Cron `--eod-flat 15:30`** is refused (must precede `engine_stop_at` 15:30).
+   Used **15:25**, the IOF manual's figure (STRATEGY.md Part 3, `booking.eod`),
+   not an invention — but F-007 is still the operator's to close.
+4. **Code bug, fixed:** `log.info("paper ladder", event=...)` collides with
+   structlog's `event` positional → TypeError on the ladder's first ENTRY
+   (10:18), killing the session. Key renamed `ladder_event`; regression tests in
+   `test_run_paper_iof_wiring.py`.
+
+Cohort note: 09-29 started 10:13 (`base_late`), crashed 10:18, restarted 10:20.
+`iof_ladder_20260929.csv` holds an orphan 10:18 PE ENTRY from the crashed run —
+exclude it; the restarted ladder re-entered at 10:20.
+
+Also: `tools.lint` scans a stray untracked `venv/` dir (65 violations, all in
+pip's vendored code), so `test_the_committed_tree_is_clean` fails on this host.
+The tree itself is clean. Either exclude `venv/` in the lint or delete the dir.
+
+## F-118 — the tick ladder: a second, tick-driven paper book (operator, 2026-09-29)
+
+**Asked:** "another trade executor which scans the opened position price every
+1 second, and hit target or stop loss accordingly". Offered three ways; the
+operator chose **a second paper book beside the unchanged 5m ladder**, so both
+exit timings run on the same entries and can be compared. This is a **scoped
+exception to GUARDRAILS I5**, written into I5 itself: paper only, one module,
+no orders; the live stop evaluator is unchanged.
+
+**What it is.** `execution/tick_ladder.py`. The F-115 rule exactly (10 lots,
++Rs3 / -Rs8 off the running average, 3 adds, 4th stop flat, one position at a
+time, opened on the same ENTER cards at the same entry price) — only the exit
+check differs. Feed: the existing `FeedProcess` (socket alone in a child
+process, bounded queue), TICKER mode, subscribed at the first scan to CE+PE
+within `--tick-strikes` (default 20) of ATM. A parent thread drains the queue
+at least once a second and evaluates **every** tick.
+
+**Decided by me, not stated by the operator — review these:**
+
+1. **Touch.** A level is hit by the first tick at or through it. The operator
+   was asked (touch vs. hold-for-N-seconds) and did not choose; touch is the
+   tick-level reading of the manual's candle rule (high >= target).
+2. **Fill prices use the 5m book's convention** — TARGET at the target, ADD at
+   the stop, final STOP at the stop — so the books differ only in timing. The
+   triggering tick is in `note`; gap-through slippage is visible, not modelled.
+3. **The two books are independent.** Each holds one position; if they close at
+   different times, a later ENTER card may open one book and not the other.
+4. **Session-end flatten** at the last tick seen (its time in `note`); REFUSED if
+   none. Same point in the shutdown as the 5m ladder.
+5. **`--tick-strikes 20`** is an operational width, not a strategy number. A leg
+   outside it is REFUSED.
+
+**Found while building it:**
+
+* **float32 prices.** The feed packs LTP as float32 — Rs45.60 arrives as
+  45.5999984 and would never touch a Rs45.60 target. Ticks are rounded to paise
+  (premiums tick in Rs0.05). Regression test pins it.
+* **SIGINT ended every session with a traceback** (cron's `timeout -s INT`),
+  skipping the EOD flatten, CSV close and summary. `run_paper` now treats
+  KeyboardInterrupt in the scan loop as a clean end; the feed child ignores
+  SIGINT so the parent can stop it in order. *Not yet exercised in a live
+  session* — after hours the loop exits before the signal lands. Check
+  2026-09-30's log for `session interrupted` followed by the summary.
+* **`FeedProcess.dropped` is never incremented** — drops happen in the child and
+  are not reported back. At ~80 TICKER instruments the 10k queue drained each
+  second should not overflow, but a drop would be invisible. Open.
+* **Connection budget.** Dhan allows 5 WebSocket connections per user; this
+  opens one. If `trader_guruji` shares the account, check its usage.
+* **Unrelated, pre-existing:** `tests/integration/test_dhan_ws_live.py::
+  test_atp_decodes_as_a_plausible_price_not_a_garbage_int` fails after hours on
+  expiry day — it samples a just-expired contract (LTP 0.05, ATP 39.23), where
+  its ATP/LTP < 10x bound cannot hold. The test needs a live-contract filter;
+  the decoder is fine.
+
+Rows: `ENTRY ADD TARGET STOP EOD REFUSED` as the 5m ladder, plus `GAP` (feed
+reconnect while a position is open — touches may have been missed) and
+`FEED_DOWN` (feed lost for the session — later entries REFUSED). Neither
+carries a P&L, so summing `pnl_rupees` stays correct.
+
+## F-119 — scans pinned to the wall-clock 5m grid (operator, 2026-09-30)
+**Status:** ✅ **IMPLEMENTED (2026-09-30), operator-directed** — live from the next session start
+**Phase:** 3 / 5
+
+**Problem.** Under `--scan-every 5` the REST loop slept a fixed
+`min(5×60−15, 280)` s *after* each scan, so every window drifted by the scan's
+own length: 2026-09-30 scanned 09:16:08, 09:20:48, 09:25:28 … 10:40:13 — never
+on a 5m boundary, and never the same second twice.
+
+**Operator instruction:**
+
+> keep the scan time fix at every 5 min … whatever time it takes but next scan
+> should be done at 00th second next 5 min.
+
+**Now.** With `--scan-every N` and no explicit `--interval`, the loop sleeps to
+the next multiple of N minutes since IST midnight (`next_scan_boundary`) and
+polls then — 09:20:00, 09:25:00, … Each scan logs one `scan timing` line:
+`scheduled`, `chain_ready_ms` (boundary → chain in hand), `duration_ms`
+(boundary → scan fully processed and logged), `bar_race`. An explicit
+`--interval` keeps the old fixed-sleep behaviour.
+
+**Decided with the operator:**
+
+1. **Aligned loop, not a worker thread.** A scan takes seconds against a 300 s
+   window, so a sleep-to-boundary gives identical timing without moving
+   session / ladder / paper-broker / SQLite state across threads (the SQLite
+   connection is not shareable across threads). A scan that runs past the next
+   boundary **skips** it and logs `scan overran boundary` with
+   `boundaries_skipped` — two scans are never run back to back to catch up.
+2. **Exactly :00, no offset** — operator's choice over a +2 s offset.
+
+**Known risk of (2), made visible rather than guessed at.** `iof/feat.closed`
+always drops the *last* 5m candle as the forming one. Read at 09:20:00.x, Dhan
+may not yet have opened the 09:20 bar; then the last candle is the 09:15 bar
+that *just closed*, it is the one dropped, and that scan runs one bar behind.
+`bar_race` flags exactly this (last index candle opened before the boundary);
+a `true` is logged at **warning**. If `bar_race` is frequent, the fix is a small
+offset — operator's call. `null` = no index candles to judge from.
+
+**Side effects.** The first scan of a session is the first boundary after
+start (the 09:16 cron start now first scans at 09:20:00, and the tick feed
+starts then). `--iterations` now counts boundaries: 80 × 5 min outlasts the
+cron `timeout 376m`, which still ends the session.
+
+**Pre-existing, unrelated, found while running `make check`:** a stray `venv/`
+(created 2026-09-27, self-gitignored) sits next to `.venv/`. `tools/lint.py`
+skips `.venv` but not `venv`, so `test_the_committed_tree_is_clean` reports 65
+violations, all inside that `venv/`. Not deleted — operator's call.
+
+## F-120 — paper trading moved into the Streamlit monitor (operator, 2026-10-05)
+
+**Operator instruction:**
+
+> Can we do paper trading in streamlit only ? so we can stop main paper trading,
+> Every 5 min it will see signal, at exact 5 min from 9:30 to 3:25, if it have a
+> enter signal then go ahead with 3 points of TP and 10 points of stop loss, 3
+> roll over averages and 4th hardstop, we also want to see different trades, and
+> we want to log the same as iof_ladder, both_sides, runs and signals.
+
+**Done.** `monitoring_app/monitor/paper.py` + a "Paper trading" screen. The
+cron `run_paper` line (09:16) is **commented out**, not deleted. The monitor
+still never imports `algoframework` and has no broker — fills are simulated.
+
+**The rule.** Scan on the wall-clock grid 09:30:00 … 15:25:00 (72 slots); each
+scan refetches 5m bars (4 s cap), scores once, writes one row to
+`iof_signals_<day>.csv` and `iof_both_sides_<day>.csv` (framework columns).
+`verdict == ENTER` opens `ladder.lots` (10) × lot_size of the
+`ladder.strike_selection` leg (otm_1, F-116) at its live LTP. Target
+avg + 3, stop avg − 10, checked **on every WebSocket tick** (F-118 semantics:
+TARGET filled at the target, ADD / final STOP at the stop, the triggering tick
+in `note`); 3 averages, the 4th stop closes. One position at a time. Logs under
+`logs/streamlit/` — same file names and columns as the framework's, separate
+directory so the two cohorts never mix.
+
+**Decided by me, the operator should confirm (OPEN):**
+
+1. **Stop is −10, not the config's −8.** The operator's number. It lives in the
+   monitor's settings (`MONITOR_PAPER_STOP`), **not** `strategy_params.iof.ladder`,
+   so the framework's config stamp is unchanged. Results are a new cohort.
+2. **ENTER = TAKE or LOG-ONLY**, as the framework's ladder (F-115). If only
+   live TAKE cards should trade, say so.
+3. **Tick-checked, not 5m-close.** "3 points TP" on the 5m close is mostly
+   unreachable-then-gapped; the tick book (F-118) is what the monitor can do
+   precisely. No 5m-candle book runs in the monitor.
+4. **EOD flat 15:29** at the last tick (`MONITOR_PAPER_EOD`). The operator gave
+   the scan window, not a flatten time; 15:25 would close an entry taken at the
+   15:25 scan instantly.
+5. **The scan's card is the monitor's scorer**, parity-tested against the
+   strategy (`tests/test_parity.py`) but fed from the monitor's own baseline
+   (LATE if it starts after 09:30, see its README).
+6. **Restart-safe.** An open position is rebuilt from today's ladder CSV on
+   start (the 08:00 cron restart, or a crash). Scans missed while down are not
+   back-filled.
+
+**Revised by the operator, same day:** "make stoploss of 8, and stop entry at
+15:15, close everything at 15:25". Stop is now avg − 8 (matches
+`strategy_params.iof.ladder.stop_rupees`), so items 1 and 4 above are
+superseded: no new entry after the 15:15 scan (scans 15:20 / 15:25 still log),
+and everything open is flattened at 15:25:00 at the last tick.
+
+**Traded leg revised OTM -> ATM (operator, 2026-10-06):** "trade ATM (nearest
+strike to spot)". `strategy_params.iof.ladder.strike_selection: atm` in
+`config/framework.yaml`, and the code defaults in `strategy.py`, the monitor's
+`engine.py` and `paper.py` now agree. Scoring is unchanged. Entry prices, lot
+value and the +3/-8 ladder are now measured on a higher-delta, pricier leg, so
+results from this date are a new cohort; the +3/-8 distances were not re-tuned.
+
+## F-121 — operator rule: one-sided dominance entry (2026-10-14)
+**Status:** ✅ **IMPLEMENTED and CONFIRMED (2026-10-14), operator-directed**
+**Phase:** 3
+
+**Not an `iof_v2` rule.** The operator instructed, "along with existing
+conditions, add these conditions as well for entry signals":
+
+```
+IF CALL_SCORE > 12 AND PUT_SCORE < 2:   ACTION = BUY CALL, LOTS = 10
+ELSE IF PUT_SCORE > 12 AND CALL_SCORE < 2:   ACTION = BUY PUT, LOTS = 10
+```
+
+**Implemented** in `strategies/iof/pipeline.py` and, kept in parity, in
+`monitoring_app/monitor/scoring.py` (the monitor's paper book, F-120), right
+after the F-114 spread rule. Config: `strategy_params.iof.dominance_rule`.
+The card carries `dominance_rule_fired`. Config-stamp change: **new cohort**.
+
+**Boundaries decided rather than stated — all CONFIRMED by the operator on 2026-10-14:**
+
+1. **"as well" = an additional trigger (OR), not an extra filter (AND).** A card
+   that clears the existing path, the spread rule, *or* this rule is a live
+   ENTER. If it was meant as a further restriction on every entry, say so — that
+   is a different rule.
+2. **SCORE = `adj`**, the same number F-114 uses (`ce_adj`/`pe_adj` in the CSV).
+3. **`>` and `<` are strict**, as written.
+4. **Anti-traps still veto it, and a hard-skipped leg is never rescued** — the
+   F-114 boundaries the operator already confirmed (STRATEGY.md Step 12).
+5. **The bought side is the chosen side.** With both sides viable, a side
+   scoring > 12 against < 2 *is* the chosen side. If the >12 side is
+   hard-skipped, the rule does not fire for it.
+6. **LOTS = 10.** The paper books already trade 10 lots
+   (`ladder.lots`, `bracket_lots`, the monitor's ladder). The card's `lots`
+   field still caps at `conviction.live_max_lots` (2), like the spread rule;
+   `dominance_rule.lots: 10` is recorded but the cap was not lifted, since
+   raising a sizing cap was not asked for.
+7. **Not added as a column** in the both-sides CSV (it would change the file
+   schema mid-day); the reason text is in `reasons`.

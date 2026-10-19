@@ -64,6 +64,15 @@ The stop evaluator subscribes to `BarClose(5m)` events. It has no tick subscript
 
 **Why:** stop-hunt guard. Also, this closes defect A2 permanently rather than fixing it once.
 
+**Exception (operator, 2026-09-29) -- the tick ladder, PAPER ONLY.**
+`execution/tick_ladder.py` checks the averaging ladder's target/stop on every
+live feed tick, as a second simulated book beside the unchanged 5m ladder, so
+the two exit timings can be compared on the same days (FINDINGS.md F-118). It
+places no orders and never touches `OrderManager`, a broker, or
+`StopEvaluator`. The exception is scoped to that one module: **the live stop
+evaluator still sees only `BarClose(5m)`**, and moving any tick-driven exit
+into the order path needs a fresh operator decision, not this one.
+
 ### I6 — Position state comes from fills
 
 `Position` is reconstructed only from `Fill` records — broker truth. There is no code path that sets position quantity, average price, or state from a decision or signal price.

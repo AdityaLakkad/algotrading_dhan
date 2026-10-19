@@ -1,0 +1,9 @@
+# IOF Live Monitor -- its OWN environment (monitoring_app/.venv).
+# Deliberately separate from the trading framework's pyproject.toml so the
+# framework's approved dependency set is untouched.
+streamlit>=1.50
+httpx>=0.27
+websockets>=13
+PyYAML>=6.0
+# tests only
+pytest>=8.0

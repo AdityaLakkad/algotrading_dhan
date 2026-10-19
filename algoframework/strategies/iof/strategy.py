@@ -59,9 +59,9 @@ BRACKET_STOP_RUPEES = 10.0
 #: Which strike the LADDER trades, relative to the ATM the engine scores on
 #: (operator, 2026-09-27: "when we are monitoring data for signals we wanna use
 #: ATM, but whenever we are trading we wanna use +1 -1 strikes"). Signed in
-#: STEPS, per side. `otm_1` -- the operator's choice (revised from `itm_1` on
-#: 2026-09-27) -- buys the strike one step OUT of the money: cheaper per lot,
-#: lower delta and more time value than the ATM leg.
+#: STEPS, per side. `atm` -- the operator's choice since 2026-10-06 (was `otm_1`,
+#: before that `itm_1`) -- buys the strike nearest spot, the row scoring reads.
+#: `otm_1` buys one step OUT of the money: cheaper per lot, lower delta.
 #:
 #: Scoring is untouched: `run_signal` still reads the ATM row for all 12
 #: dimensions, the anti-traps and the native targets.
@@ -119,7 +119,7 @@ class IofStrategy(StrategyBase):
                 "bracket_stop": float(cfg.get("bracket_stop_rupees", BRACKET_STOP_RUPEES)),
                 "paper_execute": bool(cfg.get("paper_execute", False)),
                 "strike_selection": str(
-                    dict(cfg.get("ladder") or {}).get("strike_selection", "otm_1")
+                    dict(cfg.get("ladder") or {}).get("strike_selection", "atm")
                 ),
                 "strike_step": float(cfg["indices"][ctx.underlying].get("strike_step", 50.0)),
                 "open_position": False,
@@ -413,6 +413,7 @@ def _flatten_card(card: dict[str, Any], snap: Snapshot) -> dict[str, Any]:
         "dq_flags": card.get("dq_flags", []),
         "side_spread": card.get("side_spread"),
         "spread_rule_fired": card.get("spread_rule_fired", False),
+        "dominance_rule_fired": card.get("dominance_rule_fired", False),
         "atm_strike": card.get("atm_strike"),
         "entry_ref": card.get("entry_ref"),
     }

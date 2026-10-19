@@ -18,16 +18,17 @@ from __future__ import annotations
 import argparse
 import sys
 import time as wallclock
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from algoframework.core.capability import check
-from algoframework.core.clock import Clock, RealClock
+from algoframework.core.clock import Clock, RealClock, to_ist
 from algoframework.core.config import load_config
 from algoframework.core.contracts import (
+    Candle,
     Decision,
     MarketMode,
     Snapshot,
@@ -37,16 +38,20 @@ from algoframework.core.errors import AlgoFrameworkError, DataError
 from algoframework.core.modes import Mode
 from algoframework.core.registry import REGISTRY
 from algoframework.core.secrets import load_env_file, resolve_secret
+from algoframework.data.feed_process import FeedProcess
 from algoframework.data.scripmaster import ScripMaster
 from algoframework.data.sources.dhan_rest import DhanRestSource
+from algoframework.data.sources.dhan_ws_protocol import REQUEST_SUBSCRIBE_TICKER
 from algoframework.execution.broker.paper import PaperBroker
 from algoframework.execution.ops_limiter import OpsLimiter
 from algoframework.execution.order_manager import OrderManager
 from algoframework.execution.paper_ladder import (
     LadderConfig,
     LadderCsvWriter,
+    LadderEvent,
     PaperLadderRunner,
 )
+from algoframework.execution.tick_ladder import TickLadderBook, TickPump
 from algoframework.features.availability import with_derived
 from algoframework.features.rolling import RollingMeans
 from algoframework.features.session import SessionBaselines, capture_once
@@ -76,6 +81,30 @@ NIFTY_SCRIP = 13
 log = get_logger("run_paper")
 
 
+def log_ladder_event(ev: LadderEvent, *, book: str = "5m") -> None:
+    """One structured line per ladder event.
+
+    The kind goes out as ``ladder_event``, not ``event``: structlog's first
+    positional argument IS ``event``, so ``event=`` raises TypeError -- which
+    killed the 2026-09-29 session on the ladder's first ENTRY.
+    """
+    log.info(
+        "paper ladder",
+        book=book,
+        ladder_event=ev.event,
+        side=ev.side,
+        strike=ev.strike,
+        price=ev.price,
+        total_lots=ev.total_lots,
+        avg_entry=ev.avg_entry,
+        target=ev.target,
+        stop=ev.stop,
+        adds_used=ev.adds_used,
+        pnl_rupees=ev.pnl_rupees,
+        note=ev.note,
+    )
+
+
 def snapshots_from_rest(
     source: DhanRestSource,
     *,
@@ -85,14 +114,37 @@ def snapshots_from_rest(
     caps: SourceCapabilities,
     interval_seconds: float,
     max_iterations: int,
-) -> Iterator[tuple[Snapshot, OverlayState, Mapping[tuple[float, str], Any]]]:
+    align_every: timedelta | None = None,
+    sleep: Callable[[float], None] = wallclock.sleep,
+) -> Iterator[tuple[Snapshot, OverlayState, Mapping[tuple[float, str], Any], datetime | None]]:
     """Poll the chain and yield snapshots (with the parallel broker-greeks map).
 
     Respects the 3s chain throttle by asking it how long to wait rather than
     guessing. The WS feed is the lower-latency path; REST polling is what makes
     an unattended paper session possible without a socket process.
+
+    ``align_every`` pins each poll to the wall-clock grid (09:20:00, 09:25:00,
+    ...) instead of sleeping a fixed interval after the previous scan, which
+    drifted by the scan's own duration every window (09:16:08 -> 09:20:48 ->
+    ... on 2026-09-30). The 4th element yielded is the boundary the poll was
+    scheduled for (``None`` when not aligned). A scan that runs past the next
+    boundary skips it -- never two scans back to back -- and says so.
     """
+    scheduled: datetime | None = None
     for _ in range(max_iterations):
+        if align_every is not None:
+            now = clock.now()
+            if scheduled is not None and now >= scheduled + align_every:
+                log.warning(
+                    "scan overran boundary",
+                    scheduled=scheduled.isoformat(),
+                    finished=now.isoformat(),
+                    boundaries_skipped=int((now - scheduled) / align_every),
+                )
+            scheduled = next_scan_boundary(now, align_every)
+            # Re-check after waking: a sleep can return a hair early.
+            while (remaining := (scheduled - clock.now()).total_seconds()) > 0:
+                sleep(remaining)
         wait = source.chain_throttle.time_until_ready().total_seconds()
         if wait > 0:
             wallclock.sleep(wait + 0.05)
@@ -119,9 +171,50 @@ def snapshots_from_rest(
             ),
             OverlayState(),
             chain.greeks,
+            scheduled,
         )
-        if interval_seconds > 0:
-            wallclock.sleep(interval_seconds)
+        if align_every is None and interval_seconds > 0:
+            sleep(interval_seconds)
+
+
+def next_scan_boundary(now: datetime, every: timedelta) -> datetime:
+    """The first multiple of ``every`` since IST midnight strictly after ``now``.
+
+    Strictly after, so a scan that finishes exactly on a boundary waits for the
+    next one rather than scanning twice in the same window.
+    """
+    if every <= timedelta(0):
+        raise ValueError(f"scan interval must be positive, got {every!r}")
+    ist = to_ist(now)
+    midnight = ist.replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight + every * (int((ist - midnight) / every) + 1)
+
+
+def bar_race(candles: Sequence[Candle], scheduled: datetime) -> bool | None:
+    """Did this aligned scan catch Dhan before it opened the new 5m bar?
+
+    IOF always drops the last candle as the forming one (`iof/feat.closed`).
+    At a boundary the last candle should be the bar opening AT that boundary.
+    If it is the bar that just closed, Dhan had not rolled over yet, and the
+    engine dropped a real closed bar -- that scan ran one bar behind.
+    ``None`` when there is nothing to judge from.
+    """
+    if not candles:
+        return None
+    return to_ist(candles[-1].ts_open) < to_ist(scheduled)
+
+
+def _log_scan_timing(snap: Snapshot, scheduled: datetime, finished: datetime) -> None:
+    """One line per aligned scan: how late it started, how long it took, and
+    whether Dhan had rolled over to the new 5m bar when it was read (F-119)."""
+    race = bar_race(snap.candles.get("5m") or (), scheduled)
+    (log.warning if race else log.info)(
+        "scan timing",
+        scheduled=scheduled.isoformat(),
+        chain_ready_ms=round((snap.ts - scheduled).total_seconds() * 1000),
+        duration_ms=round((finished - scheduled).total_seconds() * 1000),
+        bar_race=race,
+    )
 
 
 def _parse_params(raw: list[str]) -> dict[str, Any]:
@@ -148,6 +241,28 @@ def _parse_params(raw: list[str]) -> dict[str, Any]:
                 parsed = lowered == "true" if lowered in ("true", "false") else text
         out[key] = parsed
     return out
+
+
+def tick_subscription(
+    chain: Mapping[tuple[float, str], Any], spot: float, *, width: int
+) -> tuple[tuple[str, str], ...]:
+    """CE and PE legs within `width` strikes of ATM, as feed subscription pairs.
+
+    The tick ladder's feed is subscribed once, at the first scan, so it must
+    cover every leg the ladder might buy as spot moves through the day. A leg
+    outside it is REFUSED by the book, never priced from somewhere else.
+    """
+    atm = _nearest_strike(chain, spot)
+    if atm is None:
+        return ()
+    strikes = sorted({k for k, _ in chain})
+    i = strikes.index(atm)
+    near = set(strikes[max(0, i - width) : i + width + 1])
+    return tuple(
+        ("NSE_FNO", str(q.security_id))
+        for (strike, _side), q in sorted(chain.items())
+        if strike in near and q.security_id
+    )
 
 
 def _nearest_strike(chain: Mapping[tuple[float, str], Any], spot: float) -> float | None:
@@ -412,7 +527,7 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="append one row per scan (ts, spot, regime, d1..d12, adj, verdict, "
         "anti_traps, decision, reasons). Bare flag or omitted -> "
-        "logs/<strategy>_signals_<trade_date>.csv; give PATH to override; "
+        "logs/<trade_date>/<strategy>_signals_<trade_date>.csv; give PATH to override; "
         "pass --no-signal-csv to disable.",
     )
     parser.add_argument("--no-signal-csv", action="store_true", help="disable the signal CSV")
@@ -426,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
         help="append one WIDE row per scan carrying BOTH sides' scores "
         "(ce_d1..ce_d12, pe_d1..pe_d12, each side's raw/disc/adj, the spread "
         "|ce_adj-pe_adj| and whether the spread rule fired). Bare flag or "
-        "omitted -> logs/<strategy>_both_sides_<trade_date>.csv; give PATH to "
+        "omitted -> logs/<trade_date>/<strategy>_both_sides_<trade_date>.csv; give PATH to "
         "override; pass --no-both-sides-csv to disable.",
     )
     parser.add_argument(
@@ -442,10 +557,33 @@ def main(argv: list[str] | None = None) -> int:
         help="log the averaging-ladder paper experiment (target +Rs3 / stop "
         "-Rs8, averaging down 3 times, the 4th stop flat). Simulated only -- "
         "places no orders, and runs alongside the Part 3.2 4/10 bracket. Bare "
-        "flag or omitted -> logs/<strategy>_ladder_<trade_date>.csv; "
+        "flag or omitted -> logs/<trade_date>/<strategy>_ladder_<trade_date>.csv; "
         "--no-ladder-csv disables it.",
     )
     parser.add_argument("--no-ladder-csv", action="store_true", help="disable the ladder log")
+    parser.add_argument(
+        "--tick-ladder-csv",
+        nargs="?",
+        type=Path,
+        default=None,
+        const="AUTO",
+        metavar="PATH",
+        help="log the TICK-driven ladder: the same rule as the ladder, but exits "
+        "checked on every live feed tick instead of the 5m close (F-118). Paper "
+        "only. On whenever the ladder is. Default "
+        "logs/<trade_date>/<strategy>_tick_ladder_<trade_date>.csv.",
+    )
+    parser.add_argument(
+        "--no-tick-ladder", action="store_true", help="disable the tick-driven ladder"
+    )
+    parser.add_argument(
+        "--tick-strikes",
+        type=int,
+        default=20,
+        metavar="N",
+        help="the tick feed subscribes CE+PE within N strikes of ATM at the first "
+        "scan (default 20). A ladder leg outside it is refused.",
+    )
     args = parser.parse_args(argv)
 
     configure()
@@ -570,12 +708,16 @@ def main(argv: list[str] | None = None) -> int:
     alerter = Alerter()
     session_ids: dict[str, int] = {"n": 0}
 
-    # Default: write logs/<strategy>_signals_<trade_date>.csv. --signal-csv PATH
+    # Logs go in a dated folder: logs/<YYYYMMDD>/.
+    log_day = f"{clock.today():%Y%m%d}"
+    log_day_dir = ROOT / "logs" / log_day
+
+    # Default: write logs/<trade_date>/<strategy>_signals_<trade_date>.csv. --signal-csv PATH
     # overrides the path; --no-signal-csv turns it off.
     if args.no_signal_csv:
         signal_csv_path: Path | None = None
     elif args.signal_csv in (None, "AUTO", Path("AUTO")):
-        signal_csv_path = ROOT / "logs" / f"{args.strategy}_signals_{clock.today():%Y%m%d}.csv"
+        signal_csv_path = log_day_dir / f"{args.strategy}_signals_{log_day}.csv"
     else:
         signal_csv_path = args.signal_csv
     signal_csv = SignalCsvWriter(signal_csv_path) if signal_csv_path is not None else None
@@ -585,7 +727,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.no_both_sides_csv:
         both_sides_path: Path | None = None
     elif args.both_sides_csv in (None, "AUTO", Path("AUTO")):
-        both_sides_path = ROOT / "logs" / f"{args.strategy}_both_sides_{clock.today():%Y%m%d}.csv"
+        both_sides_path = log_day_dir / f"{args.strategy}_both_sides_{log_day}.csv"
     else:
         both_sides_path = args.both_sides_csv
     both_sides_csv = BothSidesCsvWriter(both_sides_path) if both_sides_path is not None else None
@@ -598,7 +740,7 @@ def main(argv: list[str] | None = None) -> int:
     if not ladder_on:
         ladder_path: Path | None = None
     elif args.ladder_csv in (None, "AUTO", Path("AUTO")):
-        ladder_path = ROOT / "logs" / f"{args.strategy}_ladder_{clock.today():%Y%m%d}.csv"
+        ladder_path = log_day_dir / f"{args.strategy}_ladder_{log_day}.csv"
     else:
         ladder_path = args.ladder_csv
     ladder_csv = LadderCsvWriter(ladder_path) if ladder_path is not None else None
@@ -607,6 +749,29 @@ def main(argv: list[str] | None = None) -> int:
         if ladder_csv is not None
         else None
     )
+
+    # The tick-driven ladder (F-118): the same rule, exits on the live feed tick.
+    # SIMULATED -- no orders. Its feed starts at the first scan (it needs ATM).
+    tick_on = ladder is not None and not args.no_tick_ladder
+    if not tick_on:
+        tick_path: Path | None = None
+    elif args.tick_ladder_csv in (None, "AUTO", Path("AUTO")):
+        tick_path = log_day_dir / f"{args.strategy}_tick_ladder_{log_day}.csv"
+    else:
+        tick_path = args.tick_ladder_csv
+    tick_csv = LadderCsvWriter(tick_path) if tick_path is not None else None
+    tick_book = (
+        TickLadderBook(
+            LadderConfig.from_params(ladder_params),
+            lot_size,
+            tick_csv,
+            on_event=lambda ev: log_ladder_event(ev, book="tick"),
+        )
+        if tick_csv is not None
+        else None
+    )
+    tick_feed: FeedProcess | None = None
+    tick_pump: TickPump | None = None
 
     def _sink(s: Snapshot, d: Decision) -> None:
         if args.trace:
@@ -617,20 +782,9 @@ def main(argv: list[str] | None = None) -> int:
             both_sides_csv.write(s, d)
         if ladder is not None:
             for ev in ladder.on_card(s, d):
-                log.info(
-                    "paper ladder",
-                    event=ev.event,
-                    side=ev.side,
-                    strike=ev.strike,
-                    price=ev.price,
-                    total_lots=ev.total_lots,
-                    avg_entry=ev.avg_entry,
-                    target=ev.target,
-                    stop=ev.stop,
-                    adds_used=ev.adds_used,
-                    pnl_rupees=ev.pnl_rupees,
-                    note=ev.note,
-                )
+                log_ladder_event(ev)
+        if tick_book is not None:
+            tick_book.on_card(s, d)
         if decisions is not None and conn is not None:
             _persist(decisions, conn, session, s, d, session_ids)
 
@@ -730,64 +884,93 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     scan_every = timedelta(minutes=args.scan_every) if args.scan_every > 0 else None
-    # Poll only as often as we actually scan. Without --scan-every, 3s. With it,
-    # one poll ~15s before each scan boundary -- capped at 280s so the snapshot
-    # is never older than the 300s staleness gate. This is what keeps a full-day
-    # session from approaching the account rate limit (F-089).
+    # Poll only as often as we actually scan (F-089: a full-day session must not
+    # approach the account rate limit). Without --scan-every, every 3s. With it,
+    # one poll per window pinned to the wall-clock grid -- 09:20:00, 09:25:00,
+    # ... -- however long each scan takes (F-119). An explicit --interval keeps
+    # the old fixed-sleep behaviour.
+    align_every: timedelta | None = None
     if args.interval is not None:
         poll_interval = args.interval
     elif scan_every is not None:
-        poll_interval = min(args.scan_every * 60.0 - 15.0, 280.0)
+        poll_interval = 0.0
+        align_every = scan_every
     else:
         poll_interval = 3.0
     log.info(
-        "poll cadence", poll_interval_s=round(poll_interval, 1), scan_every_min=args.scan_every
+        "poll cadence",
+        poll_interval_s=round(poll_interval, 1),
+        scan_every_min=args.scan_every,
+        aligned=align_every is not None,
+        first_scan=(
+            next_scan_boundary(clock.now(), align_every).isoformat()
+            if align_every is not None
+            else None
+        ),
     )
 
     last_scan: datetime | None = None
     last_snap: Snapshot | None = None
-    for snap, overlay, greeks in snapshots_from_rest(
-        source,
-        underlying=args.underlying,
-        expiry=expiry,
-        clock=clock,
-        caps=caps,
-        interval_seconds=poll_interval,
-        max_iterations=args.iterations,
-    ):
-        latest_greeks["v"] = greeks
-        # Feed the paper broker the REAL price so fills are simulated against
-        # the market that actually existed.
-        for (_strike, _opt), quote in snap.chain.items():
-            broker.set_reference_price(quote.security_id, quote.ltp)
-        # Update the trailing spot means BEFORE the strategy sees the snapshot.
-        rolling.observe(snap.ts, snap.spot)
-        if session.should_stop(clock.now()):
-            break
-        # --scan-every: run the strategy on the requested cadence. A 20s
-        # tolerance so a poll that lands slightly early (the auto poll interval
-        # is scan_every - 15s) still counts as "this window".
-        if (
-            scan_every is not None
-            and last_scan is not None
-            and snap.ts - last_scan < scan_every - timedelta(seconds=20)
+    try:
+        for snap, overlay, greeks, scheduled in snapshots_from_rest(
+            source,
+            underlying=args.underlying,
+            expiry=expiry,
+            clock=clock,
+            caps=caps,
+            interval_seconds=poll_interval,
+            max_iterations=args.iterations,
+            align_every=align_every,
         ):
-            continue
-        last_scan = snap.ts
-        # IOF (F-110): attach the index + ATM-leg 5m series and current VIX the
-        # pipeline reads. Once per scan -- ~4 extra /charts/intraday calls per
-        # --scan-every window. Absent inputs degrade the engine honestly.
-        if is_iof:
-            # An open ladder's leg is fetched even after spot walks away from
-            # it, or it would stop seeing its own target/stop (F-115).
-            held: tuple[tuple[float, str], ...] = ()
-            if ladder is not None and ladder.ladder.is_open():
-                held = ((ladder.ladder.strike, ladder.ladder.side),)
-            snap = _enrich_iof_snapshot(
-                snap, source, index_sid, vix_sid, clock=clock, extra_legs=held
-            )
-        session.step(snap, overlay)
-        last_snap = snap
+            latest_greeks["v"] = greeks
+            # Feed the paper broker the REAL price so fills are simulated against
+            # the market that actually existed.
+            for (_strike, _opt), quote in snap.chain.items():
+                broker.set_reference_price(quote.security_id, quote.ltp)
+            # Update the trailing spot means BEFORE the strategy sees the snapshot.
+            rolling.observe(snap.ts, snap.spot)
+            if session.should_stop(clock.now()):
+                break
+            # --scan-every with an explicit --interval: run the strategy on the
+            # requested cadence, with a 20s tolerance so a poll that lands slightly
+            # early still counts as "this window". Aligned polls ARE the cadence.
+            if (
+                scan_every is not None
+                and scheduled is None
+                and last_scan is not None
+                and snap.ts - last_scan < scan_every - timedelta(seconds=20)
+            ):
+                continue
+            last_scan = snap.ts
+            # IOF (F-110): attach the index + ATM-leg 5m series and current VIX the
+            # pipeline reads. Once per scan -- ~4 extra /charts/intraday calls per
+            # --scan-every window. Absent inputs degrade the engine honestly.
+            if is_iof:
+                # An open ladder's leg is fetched even after spot walks away from
+                # it, or it would stop seeing its own target/stop (F-115).
+                held: tuple[tuple[float, str], ...] = ()
+                if ladder is not None and ladder.ladder.is_open():
+                    held = ((ladder.ladder.strike, ladder.ladder.side),)
+                snap = _enrich_iof_snapshot(
+                    snap, source, index_sid, vix_sid, clock=clock, extra_legs=held
+                )
+            if tick_book is not None and tick_feed is None:
+                tick_feed, tick_pump = _start_tick_feed(
+                    tick_book,
+                    snap,
+                    width=args.tick_strikes,
+                    client=client,
+                    token=token,
+                    clock=clock,
+                )
+            session.step(snap, overlay)
+            last_snap = snap
+            if scheduled is not None:
+                _log_scan_timing(snap, scheduled, clock.now())
+    except KeyboardInterrupt:
+        # The scheduled stop (cron `timeout -s INT`) or an operator Ctrl-C. A
+        # clean end: fall through so every book flattens and the logs close.
+        log.info("session interrupted", reason="SIGINT")
 
     if conn is not None:
         conn.execute(
@@ -798,6 +981,12 @@ def main(argv: list[str] | None = None) -> int:
     # the feed gave us, or a REFUSED row if it gave none.
     if ladder is not None and last_snap is not None:
         ladder.flatten(last_snap, note="session end")
+    if tick_pump is not None:
+        tick_pump.stop()
+    if tick_feed is not None:
+        tick_feed.stop()
+    if tick_book is not None:
+        tick_book.flatten(clock.now(), note="session end")
     if signal_csv is not None:
         signal_csv.close()
         print(f"  signal log         {signal_csv_path}")
@@ -809,6 +998,14 @@ def main(argv: list[str] | None = None) -> int:
         pnls = [e.pnl_rupees for e in ladder.events if e.pnl_rupees is not None] if ladder else []
         print(f"  ladder log         {ladder_path}")
         print(f"  ladder trades      {len(pnls)} closed, net Rs{round(sum(pnls), 2)}")
+    if tick_csv is not None and tick_book is not None:
+        tick_csv.close()
+        tpnls = [e.pnl_rupees for e in tick_book.events if e.pnl_rupees is not None]
+        print(f"  tick ladder log    {tick_path}")
+        print(f"  tick ladder trades {len(tpnls)} closed, net Rs{round(sum(tpnls), 2)}")
+        if tick_pump is not None:
+            st = tick_pump.stats
+            print(f"  tick feed          {st.ticks} ticks, {st.gaps} gaps")
 
     summary = session.summary()
     log.info("session end", **{k: v for k, v in summary.items() if k != "metrics"})
@@ -848,6 +1045,43 @@ def main(argv: list[str] | None = None) -> int:
                 f"p50={h['p50_ms']} p95={h['p95_ms']} max={round(h['max_ms'], 2)}"
             )
     return 0
+
+
+def _start_tick_feed(
+    book: TickLadderBook,
+    snap: Snapshot,
+    *,
+    width: int,
+    client: Any,
+    token: Any,
+    clock: RealClock,
+) -> tuple[FeedProcess | None, TickPump | None]:
+    """Subscribe the tick ladder's feed around today's first ATM and start it.
+
+    Any failure leaves the book marked FEED_DOWN -- its later entries are then
+    REFUSED -- and the scan loop carries on: this is an experiment beside the
+    session, and it must never take the session down with it.
+    """
+    instruments = tick_subscription(snap.chain, snap.spot, width=width)
+    if not instruments:
+        book.on_feed_down(snap.ts, "no chain legs to subscribe")
+        return None, None
+    feed = FeedProcess(
+        token_reveal=token.reveal(),
+        client_id=client.reveal(),
+        instruments=instruments,
+        request_code=REQUEST_SUBSCRIBE_TICKER,
+    )
+    try:
+        feed.start()
+    except (OSError, DataError) as exc:
+        book.on_feed_down(snap.ts, f"feed process failed to start: {exc}")
+        return None, None
+    book.set_subscription(frozenset(sid for _seg, sid in instruments))
+    pump = TickPump(feed, book, now=clock.now)
+    pump.start()
+    log.info("tick feed started", instruments=len(instruments), width=width)
+    return feed, pump
 
 
 def _print_trace(snap: Snapshot, decision: Decision) -> None:

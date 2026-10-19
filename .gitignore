@@ -17,3 +17,10 @@ __pycache__/
 state/*
 !state/.gitkeep
 algoframework.egg-info/
+
+# IOF Live Monitor runtime data (today-only history + baseline)
+monitoring_app/data/
+monitoring_app/restart.log
+
+logs/
+

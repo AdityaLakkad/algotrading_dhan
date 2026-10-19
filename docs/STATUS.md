@@ -55,6 +55,28 @@ either — each names the boundaries that were decided rather than stated):
   the 4th stop flat. Simulated — it places no orders.
   `strategy_params.iof.ladder`; `execution/paper_ladder.py`.
 
+* **F-121, the dominance rule (2026-10-14).** chosen `adj > 12` and the
+  other side's `adj < 2` is a live ENTER on the chosen side -- an additional
+  trigger beside F-114. `strategy_params.iof.dominance_rule`; mirrored in the
+  monitor's scorer. New cohort.
+
+* **F-118, the tick ladder (2026-09-29).** A *third* paper book: the F-115
+  ladder's exact rule, but target/stop checked on every live WebSocket tick
+  instead of the 5m close. A scoped, paper-only exception to I5
+  (`GUARDRAILS.md`). `execution/tick_ladder.py`; on whenever the ladder is;
+  `--no-tick-ladder` disables it. Log: `<strategy>_tick_ladder_<day>.csv`.
+
+* **F-120, paper trading in the monitor (2026-10-05).** The cron `run_paper`
+  session is DISABLED. Paper trading now runs inside the Streamlit monitor
+  (`monitoring_app/monitor/paper.py`, "Paper trading" screen): 5m scans
+  09:30–15:25 (entries to 15:15, flat 15:25), +3 / −8 off the average, 3 averages, 4th stop flat, on ticks.
+  Logs in `logs/streamlit/` (same names and columns as below).
+
+**Logs are in dated folders (2026-10-07):** `logs/<YYYYMMDD>/` for `run_paper`,
+`logs/streamlit/<YYYYMMDD>/` for the monitor; the monitor also writes
+`iof_trades_<day>.csv` (per-trade max upside / drawdown in rupees) and has an
+"Analysis" screen for history and verification. Older flat files stay where they are.
+
 Three logs now, all under `logs/` and all written per scan:
 `<strategy>_signals_<day>.csv` (the chosen side),
 `<strategy>_both_sides_<day>.csv` (CE and PE side by side, plus the spread), and

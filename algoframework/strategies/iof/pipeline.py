@@ -161,6 +161,7 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
         # fire here: a hard skip means the leg is untradeable.
         card["side_spread"] = round(abs(sides["CE"]["adj"] - sides["PE"]["adj"]), 2)
         card["spread_rule_fired"] = False
+        card["dominance_rule_fired"] = False
         card["sit_out"] = regime == "C"
         card["verdict"] = "SKIP"
         return card
@@ -270,6 +271,46 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
                 "reason": (
                     f"spread rule: |adj_CE-adj_PE|={spread:.2f} >= {sr['min_spread']} and "
                     f"{chosen['side']} adj={chosen['adj']} > {sr['min_side_score']} -> live ENTER"
+                ),
+            }
+
+    # -- OPERATOR RULE, 2026-10-14: one-sided dominance -----------------------
+    # NOT from iof_v2. An additional trigger beside the spread rule (either one
+    # promotes): the chosen side's `adj > dominance_rule.min_side_score` (12) AND
+    # the other side's `adj < dominance_rule.max_other_score` (2) is a live ENTER
+    # on the chosen side -- BUY CALL when CE dominates, BUY PUT when PE does.
+    # Same boundaries as F-114: anti-traps veto it, a hard-skipped leg is never
+    # rescued (returned above), and the "dominant" side must be the chosen one --
+    # a hard-skipped side scoring above 12 does not qualify the trade (F-121).
+    other = sides["PE" if chosen["side"] == "CE" else "CE"]
+    card["dominance_rule_fired"] = False
+    dr = cfg.get("dominance_rule") or {}
+    if (
+        bool(dr.get("enabled"))
+        and chosen["adj"] > float(dr["min_side_score"])
+        and other["adj"] < float(dr["max_other_score"])
+    ):
+        if forced or at4:
+            card["reasons"].append(
+                f"dominance rule {chosen['side']} adj={chosen['adj']} / "
+                f"{other['side']} adj={other['adj']} blocked by anti-trap"
+            )
+        else:
+            card["dominance_rule_fired"] = True
+            verdict = "ENTER"
+            dom_reason = (
+                f"dominance rule: {chosen['side']} adj={chosen['adj']} > {dr['min_side_score']} "
+                f"and {other['side']} adj={other['adj']} < {dr['max_other_score']} -> live ENTER"
+            )
+            conv = {
+                **conv,
+                "live": True,
+                "lots": min(
+                    max(conv["lots"], table_lots, int(dr["lots"])),
+                    cfg["conviction"]["live_max_lots"],
+                ),
+                "reason": (
+                    f"{conv['reason']}; {dom_reason}" if card["spread_rule_fired"] else dom_reason
                 ),
             }
 

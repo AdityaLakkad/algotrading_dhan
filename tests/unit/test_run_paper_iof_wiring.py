@@ -12,6 +12,8 @@ These cover the three inputs the REST paper path did not supply before:
 
 from __future__ import annotations
 
+import io
+import json
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -23,6 +25,8 @@ from algoframework.cli.run_paper import (
     _capture_iof_baseline,
     _enrich_iof_snapshot,
     _nearest_strike,
+    log_ladder_event,
+    tick_subscription,
 )
 from algoframework.core.clock import IST, SimClock
 from algoframework.core.contracts import (
@@ -34,6 +38,8 @@ from algoframework.core.contracts import (
 )
 from algoframework.core.errors import DataError
 from algoframework.data.sources.dhan_rest import HISTORICAL_URL, DhanRestSource
+from algoframework.execution.paper_ladder import LadderEvent
+from algoframework.observability.logging import configure
 
 TRADE_DAY = datetime(2026, 9, 8, 9, 20, tzinfo=IST)
 _CONFIG = Path(__file__).resolve().parents[2] / "config" / "framework.yaml"
@@ -510,3 +516,80 @@ def test_enrich_noops_without_a_chain() -> None:
     out = _enrich_iof_snapshot(snap, src, "13", "21", clock=SimClock(TRADE_DAY))  # type: ignore[arg-type]
     assert out is snap
     assert src.intraday_calls == []
+
+
+def _ladder_event(kind: str) -> LadderEvent:
+    return LadderEvent(
+        ts=datetime(2026, 9, 29, 10, 18, tzinfo=IST),
+        event=kind,
+        side="CE",
+        strike=22_850.0,
+        price=112.5,
+        lots=1,
+        total_lots=1,
+        avg_entry=112.5,
+        target=115.5,
+        stop=104.5,
+        adds_used=0,
+    )
+
+
+def test_log_ladder_event_emits_the_kind_under_ladder_event() -> None:
+    """Regression, 2026-09-29: ``log.info("paper ladder", event=...)`` collides
+    with structlog's own ``event`` positional and raised TypeError on the
+    ladder's first ENTRY, killing the paper session. Runs the real pipeline."""
+    buf = io.StringIO()
+    configure(stream=buf)
+    log_ladder_event(_ladder_event("ENTRY"))
+    line = json.loads(buf.getvalue().strip().splitlines()[-1])
+    assert line["event"] == "paper ladder"
+    assert line["ladder_event"] == "ENTRY"
+    assert line["strike"] == 22_850.0
+
+
+def test_log_ladder_event_keeps_none_as_null_not_zero() -> None:
+    buf = io.StringIO()
+    configure(stream=buf)
+    ev = replace(_ladder_event("REFUSED"), strike=None, price=None, avg_entry=None)
+    log_ladder_event(ev)
+    line = json.loads(buf.getvalue().strip().splitlines()[-1])
+    assert line["ladder_event"] == "REFUSED"
+    assert line["price"] is None and line["pnl_rupees"] is None
+
+
+def test_log_ladder_event_tags_which_book_it_came_from() -> None:
+    buf = io.StringIO()
+    configure(stream=buf)
+    log_ladder_event(_ladder_event("TARGET"), book="tick")
+    line = json.loads(buf.getvalue().strip().splitlines()[-1])
+    assert line["book"] == "tick" and line["ladder_event"] == "TARGET"
+
+
+def _chain_of(strikes: range) -> dict[tuple[float, str], OptionQuote]:
+    base = _snapshot(24_300.0).chain[(24_300.0, "CE")]
+    return {
+        (float(k), side): replace(base, strike=float(k), option_type=side, security_id=f"{k}{side}")
+        for k in strikes
+        for side in ("CE", "PE")
+    }
+
+
+def test_tick_subscription_covers_both_sides_within_width_of_atm() -> None:
+    chain = _chain_of(range(24_000, 24_650, 50))
+    subs = tick_subscription(chain, 24_310.0, width=2)
+    sids = {sid for _seg, sid in subs}
+    assert sids == {
+        f"{k}{s}" for k in (24_200, 24_250, 24_300, 24_350, 24_400) for s in ("CE", "PE")
+    }
+    assert all(seg == "NSE_FNO" for seg, _ in subs)
+
+
+def test_tick_subscription_clips_at_the_chain_edge_and_skips_blank_ids() -> None:
+    chain = _chain_of(range(24_000, 24_150, 50))
+    chain[(24_050.0, "PE")] = replace(chain[(24_050.0, "PE")], security_id="")
+    subs = tick_subscription(chain, 24_000.0, width=5)
+    assert len(subs) == 5  # 3 strikes x 2 sides, minus the blank id
+
+
+def test_tick_subscription_of_an_empty_chain_is_empty() -> None:
+    assert tick_subscription({}, 24_000.0, width=5) == ()

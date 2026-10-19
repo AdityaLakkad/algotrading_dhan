@@ -67,7 +67,13 @@ def _run_feed(
     request_code: int,
 ) -> None:
     """Child-process entry point. Owns the socket; touches nothing else."""
+    import signal
     import time
+
+    # The parent owns shutdown (`FeedProcess.stop`: stop event, join, terminate).
+    # A SIGINT to the process group -- Ctrl-C, or cron's `timeout -s INT` --
+    # must not kill the child mid-frame before the parent has flattened.
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
 
     clock = RealClock()
     feed = DhanFeed(

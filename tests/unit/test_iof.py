@@ -509,6 +509,103 @@ def test_the_rule_never_rescues_a_hard_skipped_leg() -> None:
     assert card["side_spread"] is not None  # still logged for the both-sides CSV
 
 
+# -- the operator's one-sided dominance rule, 2026-10-14 (F-121) ---------
+#
+# An ADDITIONAL trigger beside the spread rule: the chosen side's adj >
+# dominance_rule.min_side_score AND the other side's adj <
+# dominance_rule.max_other_score is a live ENTER on the chosen side. The
+# expansion card scores CE 28 / PE 6, so these tests turn the spread rule off
+# and move max_other_score around PE's 6.
+
+
+def _dominance_only(c: dict[str, Any], *, max_other: float = 7.0) -> dict[str, Any]:
+    c = _bands_out_of_reach(c)
+    c["spread_rule"]["enabled"] = False
+    c["dominance_rule"]["max_other_score"] = max_other
+    return c
+
+
+def test_a_dominant_side_promotes_an_out_of_band_card_to_a_live_enter() -> None:
+    card = run_signal(expansion_snapshot(), _dominance_only(cfg()))
+    assert card["dominance_rule_fired"] is True
+    assert card["spread_rule_fired"] is False
+    assert card["chosen"]["side"] == "CE"  # BUY CALL
+    assert card["verdict"] == "ENTER"
+    assert card["live"] is True
+    assert card["lots"] == cfg()["conviction"]["live_max_lots"]  # 10, capped
+    assert any("dominance rule:" in r for r in card["reasons"])
+
+
+def test_the_shipped_numbers_do_not_fire_when_the_other_side_is_not_below_2() -> None:
+    c = _bands_out_of_reach(cfg())
+    c["spread_rule"]["enabled"] = False
+    card = run_signal(expansion_snapshot(), c)  # PE adj 6 is not < 2
+    assert card["dominance_rule_fired"] is False
+    assert card["verdict"] == "SKIP"
+    assert card["live"] is False
+
+
+def test_the_other_side_edge_is_strict() -> None:
+    card = run_signal(expansion_snapshot(), _dominance_only(cfg(), max_other=6.0))
+    assert card["dominance_rule_fired"] is False
+    assert card["verdict"] == "SKIP"
+
+
+def test_the_dominant_side_edge_is_strict() -> None:
+    c = _dominance_only(cfg())
+    c["dominance_rule"]["min_side_score"] = 28.0  # CE adj 28 is not > 28
+    card = run_signal(expansion_snapshot(), c)
+    assert card["dominance_rule_fired"] is False
+    assert card["verdict"] == "SKIP"
+
+
+def test_the_dominance_rule_can_be_switched_off() -> None:
+    c = _dominance_only(cfg())
+    c["dominance_rule"]["enabled"] = False
+    card = run_signal(expansion_snapshot(), c)
+    assert card["dominance_rule_fired"] is False
+    assert card["verdict"] == "SKIP"
+
+
+def test_an_anti_trap_still_vetoes_a_dominant_side() -> None:
+    c = _dominance_only(cfg())
+    c["antitrap"]["at4_dirmove_pct"] = 100.0  # AT4 now fires on this card
+    card = run_signal(expansion_snapshot(), c)
+    assert card["at"]["at4"] is True
+    assert card["dominance_rule_fired"] is False
+    assert card["verdict"] == "SKIP"
+    assert card["live"] is False
+    assert any("dominance rule" in r and "blocked by anti-trap" in r for r in card["reasons"])
+
+
+def test_both_rules_firing_record_both_reasons() -> None:
+    c = _dominance_only(cfg())
+    c["spread_rule"]["enabled"] = True
+    card = run_signal(expansion_snapshot(), c)
+    assert card["spread_rule_fired"] is True
+    assert card["dominance_rule_fired"] is True
+    assert card["live"] is True
+    reason = card["conviction"]["reason"]
+    assert "spread rule:" in reason and "dominance rule:" in reason
+
+
+def test_the_dominance_rule_never_rescues_a_hard_skipped_leg() -> None:
+    snap = expansion_snapshot()
+    crushed = tuple(
+        replace(
+            r,
+            ce=replace(r.ce, iv=8.0) if r.ce else None,
+            pe=replace(r.pe, iv=8.0) if r.pe else None,
+        )
+        if r.strike == snap.atm_strike
+        else r
+        for r in snap.chain
+    )
+    card = run_signal(replace(snap, chain=crushed), _dominance_only(cfg()))
+    assert card["verdict"] == "SKIP"
+    assert card["dominance_rule_fired"] is False
+
+
 def test_the_shipped_config_carries_the_operators_numbers() -> None:
     c = cfg()
     assert c["spread_rule"] == {
@@ -517,13 +614,19 @@ def test_the_shipped_config_carries_the_operators_numbers() -> None:
         "min_side_score": 15.0,
         "lots": 1,
     }
+    assert c["dominance_rule"] == {
+        "enabled": True,
+        "min_side_score": 12.0,
+        "max_other_score": 2.0,
+        "lots": 10,
+    }
     assert c["ladder"] == {
         "enabled": True,
         "lots": 10,
         "target_rupees": 3.0,
         "stop_rupees": 8.0,
         "max_adds": 3,
-        "strike_selection": "otm_1",
+        "strike_selection": "atm",
     }
 
 
