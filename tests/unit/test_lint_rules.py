@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.lint import run
+from tools.lint import python_files, run
 
 
 def _tree(tmp_path: Path, rel: str, source: str) -> Path:
@@ -165,3 +165,19 @@ def test_disarmed_config_passes(tmp_path: Path) -> None:
 def test_the_committed_tree_is_clean(repo_root: Path) -> None:
     violations = run(repo_root)
     assert violations == [], "\n".join(v.render() for v in violations)
+
+
+def test_only_tools_research_is_exempt(tmp_path: Path) -> None:
+    """F-124: the offline research scripts are skipped by repo-relative prefix -- a folder that
+    merely happens to be called "research" anywhere else is still linted."""
+    for rel in (
+        "tools/research/engine.py",
+        "algoframework/research/x.py",
+        "research/y.py",
+        "tools/lint.py",
+    ):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x = 1\n")
+    got = {p.relative_to(tmp_path).as_posix() for p in python_files(tmp_path)}
+    assert got == {"algoframework/research/x.py", "research/y.py", "tools/lint.py"}

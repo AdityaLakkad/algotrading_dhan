@@ -2022,3 +2022,57 @@ whenever d9 < 1**, so with vetoes applied the 7 `d9_bearish_candles` cases (and
 **Same lots, books and entry window as any other ENTER.** No new column in the
 both-sides CSV (that would change the schema mid-day). The arm and block reasons
 are in `reasons`, and the scan's `action` is in the run log.
+
+---
+
+## F-124 — research: a new regime-aware, buy-only intraday strategy (operator, 2026-11-09)
+**Status:** 🔬 **RESEARCH IN PROGRESS — nothing built into the monitor or framework; no rule of IOF changed**
+**Phase:** 3
+
+**Asked:** "Using historical data and the matrices we track ... create another strategy that is
+regime aware and should be profitable." **Operator constraints (asked, 2026-11-09):** buy options
+only; ₹1,00,000 starting capital, grown gradually; intraday only.
+
+**Why a new strategy rather than "more orders" from the ladder.** 20 days of ladder trades
+(08 Oct – 06 Nov, 395 trades): 89% win, avg win +₹2,548, avg stop −₹20,800, gross +₹23,985 —
+negative after realistic costs (~₹1k/trade at 10 lots), and decaying (+₹2.07L to 21 Oct,
+−₹1.83L since). More orders at that expectancy lose faster.
+
+**Data.** `tools/research/` (code), `logs/research/` (data, gitignored). 1m NIFTY + INDIA VIX
+from `/v2/charts/intraday`, 2021-11-15 .. 2026-11-09 (42 files).
+**`/v2/charts/rollingoption` is rejected with DH-905 for every request on 2026-11-09 — including
+Dhan's own documented example** (it worked from this account on 2026-10-19, F-122). OPEN: retry; if
+it stays broken, raise with Dhan. Until then option P&L is MODELLED.
+
+**The option model** (`options.py`, `calibrate.py`): Black-Scholes, r=q=0, σ = k(dte)·VIX,
+calibrated on 1,862 real premia the monitor logged (26 days): k = 1.96 (dte 0), 1.25 (1),
+~1.12 (2, interpolated — no observations), 0.90–1.00 (3–6). 5-minute premium changes:
+corr 0.90, real ≈ 1.09 × model. Expiry-day LEVELS are noisy (p10/p90 −36%/+22%).
+Costs: brokerage ₹40, STT 0.1% sell, txn 0.03503%, SEBI, stamp, GST, **slippage 0.75 pt/side**
+(measured bid/ask ≈ ₹1.25). One lot = 65.
+
+**Periods fixed before any result:** IS 2022-01..2024-06 · VAL 2024-07..2025-08 ·
+OOS 2025-09..2026-11 (untouched — run once, at the end).
+
+**Results so far (1 lot, net of costs):**
+
+| family (source) | IS | verdict |
+|---|---|---|
+| noise-boundary momentum (Zarattini, Aziz & Barbon 2024) | 12/12 variants +₹80–107k, PF 1.19–1.33 | only robust family |
+| opening-range breakout (Crabel; Zarattini & Aziz 2023) | 4/18 positive, best PF 1.11 | marginal |
+| last-half-hour momentum (Gao, Han, Li & Zhou 2018) | 0/4 positive after costs | rejected |
+
+Noise momentum, VWAP exit, 1× stop: IS PF 1.27 (no expiry day: 1.49) → **VAL PF 1.08 (1.01)**,
+max DD −₹42–50k on one lot. **The IS regime filters (VIX ≥ 15, VIX percentile ≥ 0.5,
+rv10 ≥ 0.12) all looked best in IS (PF 1.70–1.86) and all FAILED in VAL (PF 0.56–0.86)** —
+they fitted 2022's high-vol bear market. The edge is lumpy: 2024Q2 alone (+₹71k, the 4 June
+election move) is a large share of IS; 2025Q1–Q2 lost −₹34k.
+
+**Not concluded — operator decisions pending:** see the 2026-11-09 conversation. Nothing is
+promoted to paper trading until a variant survives VAL and then OOS once, on real option bars.
+
+**Decided by me, not stated — review:** `tools/research/` is excluded from ruff, mypy and the
+guardrail lint (`pyproject.toml`, `tools/lint.py` SKIP_PREFIXES, by repo-relative prefix only;
+`test_only_tools_research_is_exempt`). The scripts use pandas and print, and are never imported by
+the framework or the monitor. If any of it is ever promoted into a strategy, it moves under
+`algoframework/strategies/` or the monitor and meets every rule there.

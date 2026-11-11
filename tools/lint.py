@@ -276,11 +276,18 @@ def check_armed_config(paths: Iterable[Path]) -> Iterator[Violation]:
 # ---------------------------------------------------------------------------
 
 SKIP_DIRS = {".venv", ".git", "__pycache__", ".mypy_cache", ".ruff_cache", ".pytest_cache"}
+# Offline research scripts (F-124): never imported by the framework or the monitor and never
+# on the order path, so the trading-path guardrails do not apply. Matched as a repo-relative
+# prefix, not a bare directory name, so no other "research" folder escapes the rules.
+SKIP_PREFIXES = (("tools", "research"),)
 
 
 def python_files(root: Path) -> Iterator[Path]:
     for path in sorted(root.rglob("*.py")):
         if any(part in SKIP_DIRS for part in path.parts):
+            continue
+        rel = path.relative_to(root).parts
+        if any(rel[: len(p)] == p for p in SKIP_PREFIXES):
             continue
         yield path
 

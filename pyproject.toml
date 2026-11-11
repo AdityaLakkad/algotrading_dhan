@@ -53,6 +53,9 @@ include = ["algoframework*"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# tools/research: offline research scripts (pandas, prints). Never imported by the framework
+# or the monitor, never on the order path. F-124.
+extend-exclude = ["tools/research"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "T20", "RUF"]
@@ -72,6 +75,7 @@ strict = true
 warn_unreachable = true
 disallow_any_generics = true
 files = ["algoframework", "tools", "tests", "autologin.py"]
+exclude = ["^tools/research/"]  # offline research scripts, see [tool.ruff] and F-124
 
 [[tool.mypy.overrides]]
 module = ["yaml", "structlog.*"]
