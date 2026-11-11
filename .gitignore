@@ -24,3 +24,6 @@ monitoring_app/restart.log
 
 logs/
 
+
+# Monitor process logs (split mode, F-122)
+monitoring_app/*.log

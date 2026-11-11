@@ -72,6 +72,17 @@ either — each names the boundaries that were decided rather than stated):
   09:30–15:25 (entries to 15:15, flat 15:25), +3 / −8 off the average, 3 averages, 4th stop flat, on ticks.
   Logs in `logs/streamlit/` (same names and columns as below).
 
+* **F-123, the hard-skip dip rule (2026-10-23).** Both sides hard-skipped,
+  `|adj_CE - adj_PE| >= 15`, higher adj > 0, no `d3_illiquid`, and no anti-trap or
+  regime C: the scan arms a tick watch on that side's traded strike until the next scan.
+  An LTP more than Rs5 below the LTP 5 minutes earlier BUYS it, in both paper books.
+  `strategy_params.iof.hard_skip_dip_rule`; `monitoring_app/monitor/dip.py`. New cohort.
+
+* **F-122, split monitor (2026-10-19).** The monitor runs as 3 processes (data
+  service, ladder executor, UI) over a localhost hub; `restart.sh` starts split mode.
+  The pure-trailing book F-122 added was **REMOVED 2026-11-09** (operator): the ladder
+  is the only paper book. Old logs stay in `logs/streamlit/<day>/trail/`.
+
 **Logs are in dated folders (2026-10-07):** `logs/<YYYYMMDD>/` for `run_paper`,
 `logs/streamlit/<YYYYMMDD>/` for the monitor; the monitor also writes
 `iof_trades_<day>.csv` (per-trade max upside / drawdown in rupees) and has an

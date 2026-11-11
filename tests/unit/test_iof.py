@@ -628,6 +628,94 @@ def test_the_shipped_config_carries_the_operators_numbers() -> None:
         "max_adds": 3,
         "strike_selection": "atm",
     }
+    assert c["hard_skip_dip_rule"] == {
+        "enabled": True,
+        "min_spread": 15.0,
+        "min_side_score": 0.0,
+        "min_fall_rupees": 5.0,
+        "lookback_s": 300,
+        "never_override": ["d3_illiquid"],
+    }
+
+
+# -- the operator's hard-skip dip rule, 2026-10-23 (F-123) ---------------
+#
+# Both sides hard-skipped, |adj_CE - adj_PE| >= 15, the higher side's adj > 0,
+# no d3_illiquid, no anti-trap / AT4 / regime C -> the card carries a
+# `dip_watch` the paper books act on tick by tick. The card stays SKIP. The
+# crushed expansion card scores CE 23 / PE 2, both d1_iv_crush, regime A.
+
+
+def _crushed_snapshot() -> M.Snapshot:
+    snap = expansion_snapshot()
+    crushed = tuple(
+        replace(
+            r,
+            ce=replace(r.ce, iv=8.0) if r.ce else None,
+            pe=replace(r.pe, iv=8.0) if r.pe else None,
+        )
+        if r.strike == snap.atm_strike
+        else r
+        for r in snap.chain
+    )
+    return replace(snap, chain=crushed)
+
+
+def test_both_sides_hard_skipped_with_a_wide_spread_arms_a_dip_watch() -> None:
+    card = run_signal(_crushed_snapshot(), cfg())
+    assert card["dip_watch"] == {
+        "side": "CE",
+        "adj": 23,
+        "other_adj": 2,
+        "spread": 21,
+        "min_fall_rupees": 5.0,
+        "lookback_s": 300.0,
+    }
+    assert card["verdict"] == "SKIP"  # the books buy on the tick, not the scan
+    assert card["live"] is False
+    assert any(r.startswith("dip rule CE adj=23 / PE adj=2:") for r in card["reasons"])
+
+
+def test_the_dip_rule_spread_edge_is_inclusive() -> None:
+    c = deepcopy(cfg())
+    c["hard_skip_dip_rule"]["min_spread"] = 21.0  # 23 vs 2 -> exactly 21
+    assert run_signal(_crushed_snapshot(), c)["dip_watch"] is not None
+    c["hard_skip_dip_rule"]["min_spread"] = 21.5
+    assert run_signal(_crushed_snapshot(), c)["dip_watch"] is None
+
+
+def test_the_dip_rule_needs_a_positive_chosen_side() -> None:
+    c = deepcopy(cfg())
+    c["hard_skip_dip_rule"]["min_side_score"] = 23.0  # CE adj 23 is not > 23
+    assert run_signal(_crushed_snapshot(), c)["dip_watch"] is None
+
+
+def test_the_dip_rule_never_overrides_a_listed_skip() -> None:
+    c = deepcopy(cfg())
+    c["hard_skip_dip_rule"]["never_override"] = ["d3_illiquid", "d1_iv_crush"]
+    card = run_signal(_crushed_snapshot(), c)
+    assert card["dip_watch"] is None
+    assert any("d1_iv_crush is never overridden" in r for r in card["reasons"])
+
+
+def test_an_anti_trap_blocks_the_dip_rule() -> None:
+    c = deepcopy(cfg())
+    c["antitrap"]["at6_vv_min"] = 1e12  # AT6 kinetic_fail now fires
+    card = run_signal(_crushed_snapshot(), c)
+    assert card["dip_watch"] is None
+    assert any("dip rule CE" in r and "blocked by" in r and "AT6" in r for r in card["reasons"])
+
+
+def test_the_dip_rule_can_be_switched_off() -> None:
+    c = deepcopy(cfg())
+    c["hard_skip_dip_rule"]["enabled"] = False
+    card = run_signal(_crushed_snapshot(), c)
+    assert card["dip_watch"] is None
+    assert not any(r.startswith("dip rule") for r in card["reasons"])
+
+
+def test_the_dip_rule_does_not_touch_a_card_with_a_viable_side() -> None:
+    assert run_signal(expansion_snapshot(), cfg())["dip_watch"] is None
 
 
 # -- the traded leg is NOT the scored leg (operator, 2026-09-27) --------

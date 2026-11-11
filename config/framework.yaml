@@ -262,6 +262,20 @@ strategy_params:
                               # conviction.live_max_lots -- the paper books size
                               # from ladder.lots / bracket_lots (both 10)
 
+    # -- OPERATOR RULE 2026-10-23: hard-skip override, 5m dip entry (F-123) --
+    # Only when BOTH sides are hard-skipped. Higher-adj side, adj > min_side_score,
+    # |adj_CE - adj_PE| >= min_spread, none of its skips in never_override, no
+    # anti-trap / AT4 / regime C -> the scan ARMS a tick watch on the traded
+    # strike until the next scan. A tick whose LTP is more than min_fall_rupees
+    # below the LTP lookback_s earlier BUYS. The card itself stays SKIP.
+    hard_skip_dip_rule:
+      enabled: true
+      min_spread: 15.0        # at least (>=) -- operator: 16 vs 1 triggers
+      min_side_score: 0.0     # the chosen side's adj, strictly greater than
+      min_fall_rupees: 5.0    # LTP(t-5m) - LTP(t), strictly greater than
+      lookback_s: 300
+      never_override: [d3_illiquid]
+
     # -- STRATEGY.md Part 3.2 paper-bracket experiment (NOT scoring params) --
     bracket_lots: 10
     bracket_target_rupees: 4.0

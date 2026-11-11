@@ -18,6 +18,25 @@ restart (rebuilt from the ladder CSV). Settings: `MONITOR_PAPER` (1),
 (3), `MONITOR_PAPER_LOTS` (0 = `ladder.lots`), `MONITOR_PAPER_LAST_ENTRY` (15:15), `MONITOR_PAPER_EOD` (15:25),
 `MONITOR_PAPER_LOG_DIR`.
 
+**Split mode (F-122, 2026-10-19).** The pure-trailing book was removed on 2026-11-09 (operator);
+only the ladder runs.
+
+Split mode is three processes joined by a local WebSocket hub on
+`127.0.0.1:MONITOR_HUB_PORT` (8765), so data and execution are independent.
+
+| process | command | does |
+|---|---|---|
+| data service | `python data_service.py` | Dhan feed, chain, candles, baseline, scoring, the 5m scan; publishes scans, ticks, market state |
+| ladder executor | `python executor.py ladder` | the averaging ladder book above (rule unchanged); also writes signals / both_sides |
+| UI | `MONITOR_MODE=split python serve.py` | Streamlit, mirrors the hub (read-only) |
+
+`./run_split.sh` starts all three in tmux session `iofmon` (one window each, each restarted if it
+dies; an open position is rebuilt from its CSV). `restart.sh` (cron, 08:00) now starts split mode;
+`MONITOR_MODE=single ./restart.sh` brings back the old one-process monitor (ladder only).
+An executor that loses the hub, or hears no heartbeat for 5 s, treats it as a feed loss (GAP row,
+new entries refused). A client too slow to keep up is disconnected, never allowed to stall the data service.
+Settings: `MONITOR_MODE` (single), `MONITOR_HUB_PORT` (8765).
+
 **No orders.** No code in this app can place an order, and it doesn't
 touch the trading framework. It never imports `algoframework`, runs in its own
 virtualenv and process, and only *reads* two files from the repo:

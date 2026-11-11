@@ -17,10 +17,13 @@ sys.path.insert(0, str(HERE))
 from monitor.config import ConfigError  # noqa: E402
 from monitor.engine import shared  # noqa: E402
 
-try:
-    shared()
-except ConfigError as exc:  # the UI shows the same error on first page load
-    print(f"engine not started: {exc}", file=sys.stderr)
+from monitor.config import Settings  # noqa: E402
+
+if Settings.from_env().mode != "split":  # split mode: data_service.py owns the engine (F-122)
+    try:
+        shared()
+    except ConfigError as exc:  # the UI shows the same error on first page load
+        print(f"engine not started: {exc}", file=sys.stderr)
 
 from streamlit.web import cli  # noqa: E402
 

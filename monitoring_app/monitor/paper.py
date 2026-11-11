@@ -54,6 +54,8 @@ from datetime import time as dtime
 from pathlib import Path
 from typing import Any
 
+from .dip import DipWatch, Trigger, arm_from_scan, entry_block
+
 LADDER_COLUMNS = [
     "ts_ist", "event", "side", "strike", "price", "lots", "total_lots",
     "avg_entry", "target", "stop", "adds_used", "pnl_rupees", "note",
@@ -461,6 +463,7 @@ class PaperBook:
         self.day = day
         self._now = now
         self.ladder = Ladder(cfg)
+        self.dip = DipWatch()  # F-123: armed by a scan, fired by a tick
         self._lock = threading.Lock()
         d = f"{day:%Y%m%d}"
         day_dir = log_dir / d
@@ -522,8 +525,12 @@ class PaperBook:
             self._signals.write(signal_row(slot, card))
             self._both.write(both_sides_row(slot, card, (strike, ltp) if verdict == "ENTER" else (None, None)))
 
+            self.dip.disarm()  # a watch lives until the next scan (F-123)
             if verdict != "ENTER":
-                action = "no entry"
+                armed, action = arm_from_scan(slot, card, strike, leg, position_open=self.ladder.is_open(),
+                                              flattened=self.flattened, last_entry=self.cfg.last_entry)
+                if armed is not None:
+                    self.dip.arm(armed)
             elif self.ladder.is_open():
                 action = "ENTER ignored -- position open"
             elif self.flattened:
@@ -557,10 +564,13 @@ class PaperBook:
 
     def on_tick(self, security_id: str, ts: datetime, price: float) -> LadderEvent | None:
         with self._lock:
-            if not self.ladder.is_open() or security_id != self.ladder.security_id:
-                return None
             # LTP arrives as float32; premiums tick in 0.05, so paise recovers it.
             price = round(price, 2)
+            trig = self.dip.on_tick(security_id, ts, price)
+            if trig is not None and not self.ladder.is_open():
+                return self._dip_entry(trig)
+            if not self.ladder.is_open() or security_id != self.ladder.security_id:
+                return None
             self.last_price, self.last_price_at = price, ts
             ev = self.ladder.on_price(ts, price)
             if ev is not None:
@@ -572,6 +582,8 @@ class PaperBook:
             if self._feed_up is not None and connected != self._feed_up:
                 self.run.write("tick feed " + ("restored" if connected else "lost"),
                                level="info" if connected else "warning", position_open=self.ladder.is_open())
+                if not connected:
+                    self.dip.clear_history()
                 if not connected and self.ladder.is_open():
                     lad = self.ladder
                     self._emit(LadderEvent(self._now(), "GAP", lad.side, lad.strike, None, 0, lad.total_lots,
@@ -582,6 +594,7 @@ class PaperBook:
     def eod(self, note: str = "EOD flat") -> LadderEvent | None:
         with self._lock:
             self.flattened = True
+            self.dip.disarm()
             if not self.ladder.is_open():
                 return None
             ts = self._now()
@@ -623,6 +636,7 @@ class PaperBook:
                 "paths": {k: str(p) for k, p in self.paths.items()},
                 "cfg": _cfg_json(self.cfg),
                 "flattened": self.flattened,
+                "dip_watch": _armed_json(self.dip),
             }
 
     def close(self) -> None:
@@ -630,6 +644,21 @@ class PaperBook:
             f.close()
 
     # -- helpers ---------------------------------------------------------
+
+    def _dip_entry(self, trig: Trigger) -> LadderEvent:
+        """A dip-rule trigger (F-123): open at the tick's price, or refuse. One shot either way."""
+        a = trig.armed
+        self.dip.disarm()
+        block = entry_block(trig.ts, flattened=self.flattened, last_entry=self.cfg.last_entry,
+                            feed_up=self._feed_up)
+        if block is not None:
+            ev = refusal(trig.ts, a.side, a.strike, f"{trig.describe()} -- not opened: {block}")
+        else:
+            ev = _note(self.ladder.open(trig.ts, a.side, a.strike, a.sid, trig.price),
+                       f"{trig.describe()} sid={a.sid}")
+            self.last_price, self.last_price_at = trig.price, trig.ts
+        self._emit(ev)
+        return ev
 
     def _emit(self, ev: LadderEvent) -> str:
         row = ladder_row(ev)
@@ -669,6 +698,14 @@ def _note(ev: LadderEvent, note: str) -> LadderEvent:
     d = asdict(ev)
     d["note"] = note
     return LadderEvent(**d)
+
+
+def _armed_json(dip: DipWatch) -> dict[str, Any] | None:
+    a = dip.armed
+    if a is None:
+        return None
+    return {"slot": f"{a.slot:%H:%M}", "side": a.side, "strike": a.strike, "sid": a.sid,
+            "min_fall": a.min_fall, "lookback_s": a.lookback_s, "note": a.note}
 
 
 def _side_adj(card: dict[str, Any], side: str) -> int | None:

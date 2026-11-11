@@ -1837,3 +1837,188 @@ The card carries `dominance_rule_fired`. Config-stamp change: **new cohort**.
    raising a sizing cap was not asked for.
 7. **Not added as a column** in the both-sides CSV (it would change the file
    schema mid-day); the reason text is in `reasons`.
+
+## F-122 — the pure-trailing paper book, and the monitor split into processes (operator, 2026-10-19)
+**Status:** ✅ **IMPLEMENTED (2026-10-19), operator-directed** — paper only; live from the next 08:00 restart
+**Phase:** 3 / 5
+
+> **2026-11-09 — the pure-trailing book is REMOVED (operator: "Revert the trail strategy, keep
+> the first main strategy only").** `trail.py`, the "Pure trailing" screen, `executor.py trail`,
+> the `MONITOR_TRAIL_*` settings and their tests are gone; the ladder (F-115/F-120) is the only
+> paper book. Split mode stays, as three processes (data service, ladder executor, UI). Logs
+> already written under `logs/streamlit/<day>/trail/` are left in place. The analysis below is
+> kept as the record of what was tried.
+
+**Asked:** "Keep the current strategy execution as it is, we would like to add another
+execution" — the operator's *Pure Trailing Execution Logic* spec: entry as the strategy
+instructs; trailing activates when the premium is strictly above E + 3; H = highest since
+activation, T = H − 1, never lowered; square off the whole position when P <= T; E + 5 is a
+reference, never an exit. Plus, optionally, a separate data service with data, execution 1
+and execution 2 independent.
+
+**Operator rulings (2026-10-19, asked before building):**
+
+1. **Paper only.** Simulated fills, no broker, in the monitor (which never imports
+   `algoframework`). The I5 exception stays paper-only; tick-driven exits on the order
+   path still need a fresh decision.
+2. **The exit fills at the triggering tick's LTP**, not at T — a gap through T is paid.
+   The pre-activation stop uses the same convention.
+3. **Split into processes:** data service, ladder executor, trail executor, UI.
+4. **Before activation the spec had no exit** ("or a separate risk-control exit applies").
+   The operator: "Based on the current logs analyze one most optimal execution and
+   implement it." → see the analysis below.
+
+**The pre-activation rule: a hard stop at E − 12** (`MONITOR_TRAIL_STOP=12`), exit at the
+triggering tick. No time stop, no averaging.
+
+Analysis (2026-10-19): 228 ENTER scans, 05–19 Oct (10 days), replayed on Dhan
+`/v2/charts/rollingoption` 1m bars rebuilt to the fixed strike (validated: the scan-minute bar
+brackets 228/228 logged entries and 232/232 logged ticks; replaying the existing ladder gives
+Rs148,103 against the actual Rs152,100). Pessimistic of O-L-H-C / O-H-L-C, trail capture
+calibrated on today's 5 s data:
+
+| pre-activation rule | trades | win % | total Rs | max trade loss | worst day | max DD |
+|---|---:|---:|---:|---:|---:|---:|
+| none (EOD only) | 136 | 97.1 | 138,612 | **−55,348** | −55,348 | −92,625 |
+| stop E−8 | 217 | 75.1 | 55,770 | −5,785 | −11,602 | −33,670 |
+| stop E−10 | 205 | 79.5 | 64,675 | −6,532 | −18,102 | −40,658 |
+| **stop E−12** | 195 | 84.1 | **98,182** | **−7,995** | −23,172 | −35,782 |
+| stop E−15 | 183 | 86.9 | 95,940 | −9,782 | −30,810 | −52,682 |
+| ladder averaging | 200 | 92.5 | 176,832 | −20,936 | −48,250 | −54,762 |
+| E−12 + 10 min time stop | 200 | 80.5 | 101,042 | −7,995 | −17,258 | −28,762 |
+
+Why 12: 12–15 is a flat plateau, both clearly better than <= 10; 12 has the smaller worst
+trade and drawdown, is the only rule ordering-invariant on the 1m bars, and bounds a trade at
+about −Rs8k. Leave-one-day-out always picks 12 or 15 among bounded-loss rules. "No stop"
+lost Rs55k on one trade (16-Oct). Averaging earns most but is the ladder's risk profile again.
+
+**Caveats — read before judging the book:**
+
+* **The profit is almost all trail capture**, which 1m bars cannot resolve. Today's 5 s
+  data (n = 9, one day) shows exits on average +3.2 over E. At E−12, a mean capture of +2.0
+  gives −Rs29k, +2.5 +24k, +3.2 +98k; breakeven ~ +2.3. So the book behaves roughly like a
+  +3 target book; its edge over the ladder is **unproven** — the case for it is the bounded
+  worst loss.
+* 10 days, one regime, two expiry cycles. Treat 12 and 15 as equivalent. The time stop is a
+  tuned extra parameter for a marginal gain — not adopted; `MONITOR_TRAIL_TIME_STOP_MIN`
+  exists, off.
+
+**Decided by me, not stated — review these:**
+
+1. **Same ENTER scans, same leg (`ladder.strike_selection`, atm), same entry price (scan LTP),
+   10 lots, no entry after 15:15, flat 15:25 at the last tick** — so the two books differ only
+   in the exit rule. Each book holds one position; they open and close independently.
+2. **The pre-activation stop and the time stop are checked only on ticks** of the held leg.
+3. **"Pending / partial / rejected orders" do not exist in paper.** A tick is applied once,
+   a closed position cannot close again, so a duplicate square-off is impossible by
+   construction. If this book ever goes live, those safeguards are real work.
+4. Every new high is an event row (RAISE), so a restart rebuilds E, activation, H and T.
+5. **Split mode is the new default of `restart.sh`** (cron 08:00). `MONITOR_MODE=single
+   ./restart.sh` restores the one-process monitor.
+
+**Built.** `monitoring_app/monitor/trail.py` (pure `Trail` + `TrailBook`), `hub.py` (local
+WebSocket fan-out, 127.0.0.1 only; the monitor already depends on `websockets` — nothing new),
+`executor.py`, `remote.py` (the UI's hub mirror), `data_service.py`, `executor.py`,
+`run_split.sh`, "Pure trailing" screen. The engine publishes scans/ticks/market to the hub
+when it has one; single mode is unchanged. The ladder book's code is untouched. Logs:
+`logs/streamlit/<day>/trail/iof_trail_{events,trades,run}_<day>.*` (a subfolder so the
+Analysis screen's file matching never picks them up). Tests: `tests/test_trail.py` (the
+spec's worked example row by row), `tests/test_hub.py` (wire round-trip, real-socket
+hub → both executors, heartbeat-loss = feed loss, slow client dropped).
+
+**Not yet verified in market hours.** Smoke-tested after the close against live Dhan
+(feed, 44 instruments, both executors, UI 200, pages render), but no scan has fired in
+split mode yet. Check 2026-10-20: `executor_trail.log`, `data_service.log`, and that the
+ladder's files look like any other day's.
+
+**Connection budget:** still one Dhan WebSocket (the data service). The executors and UI
+connect only to the local hub.
+
+## F-123 — operator rule: hard-skip override with a 5-minute dip entry (2026-10-23)
+**Status:** ✅ **IMPLEMENTED (2026-10-23), operator-directed** — paper only; live in the monitor from the next 08:00 restart
+**Phase:** 3
+
+**Not an `iof_v2` rule.** The operator (2026-10-23, 15:19–15:20) asked:
+
+```
+both CE and PE Hard Skip
+AND D = |S_CE - S_PE| > 15
+AND ΔLTP = LTP(t-5) - LTP(t) > 5   (on the higher-scored side)
+-> BUY that side; otherwise keep monitoring, no entry.
+```
+
+**This reverses a confirmed boundary.** F-114 (point 3) and F-121 (point 4) both
+state "a hard-skipped leg is never rescued", and `run_signal` returns SKIP early
+when neither side is viable — before tier, anti-traps and the conviction gate
+are computed. The new rule fires *only* inside that early-return branch.
+
+**Open questions (each changes the behaviour):**
+
+1. **`> 15` or `>= 15`?** The first message says 16 vs 1 (D = 15) selects PE; the
+   formal version says D = 15 does *not* trigger. The formal version is later
+   and explicit, so the default is strict `> 15`.
+2. **How is ΔLTP measured?** (a) at each 5m scan, the last closed 5m bar's open
+   minus its close; (b) previous scan's LTP minus this scan's LTP; or (c) every
+   tick, LTP 5 minutes ago minus now ("continue monitoring" suggests this). (a)/(b)
+   only test the move between scan points; (c) is a tick-driven entry, new to
+   this system.
+3. **Which hard skips can be overridden?** `d3_illiquid` (no volume / no market)
+   and `d1_iv_crush` say the leg cannot be traded at a fair price. Override all,
+   or exclude some?
+4. **Do the other vetoes still apply?** Event / data-quality gates return earlier
+   and would still block. Anti-traps (AT1–7), the crush veto and regime C
+   sit-out are not computed in the both-skipped branch. Compute and apply them
+   (as F-114/F-121 do), or not?
+5. **"Higher score" when both are negative** (e.g. CE −20, PE −3 → PE, D = 17):
+   as written this buys PE. Intended, or must the chosen side's adj be positive?
+
+**Operator answers (2026-10-23):**
+
+1. **`D >= 15`** — the first message's example (16 vs 1 triggers) wins over the
+   formal `> 15`. ΔLTP stays strict: a fall of exactly Rs5 does not enter.
+2. **Every tick, rolling** — on each tick of the selected leg, LTP now vs the
+   LTP 5 minutes earlier. A new tick-driven *entry* path (exits already are, F-118).
+3. **All hard skips except `d3_illiquid`** may be overridden.
+4. **Vetoes apply** — anti-traps (AT1-7), the crush veto and regime-C sit-out
+   are computed for the chosen side and block the rule, as in F-114/F-121.
+
+**What the logs say (monitor, 2026-10-05..10-23, 1071 scans):** 308 scans had
+both sides hard-skipped; 52 of those had D >= 15 (all regime B). The higher side's
+skip was `d1_iv_crush(+d10)` in 45 and `d9_bearish_candles` in 7. **AT2 fires
+whenever d9 < 1**, so with vetoes applied the 7 `d9_bearish_candles` cases (and
+14 others with d9 <= 0) can never enter — about 21 of the 52 are always blocked.
+
+5. **The dip is measured on the traded strike** (`ladder.strike_selection`,
+   currently `atm`), not on the scored ATM leg when they differ.
+6. **The watch lives until the next scan**, which re-checks the scores.
+7. **The chosen side's adj must be > 0** (`min_side_score: 0`), so e.g. CE −20 vs
+   PE −3 does not arm.
+
+**Built.**
+
+* **Scan half**: `hard_skip_dip` in `strategies/iof/pipeline.py` and, in parity,
+  `monitoring_app/monitor/scoring.py`, reached only in the both-skipped branch.
+  It computes AT1/2/3/4/6/7 and regime C for the higher side (the main path never
+  gets that far) and sets `card["dip_watch"]`. **The verdict stays SKIP**: the
+  scan alone never enters. The reason text says armed, blocked by what, or not
+  armed because of which skip. Config: `strategy_params.iof.hard_skip_dip_rule`.
+  The config stamp changes, so this is a **new cohort**.
+* **Tick half**: `monitoring_app/monitor/dip.py` (pure). Both paper books, the ladder
+  and the trail, keep an LTP history for every F&O tick. A dip card arms a watch on
+  the traded strike, and every scan clears it. The reference is the last tick
+  at or before `ts − 300s`; with no history that far back there is no entry. The fall
+  is rounded to paise and must be strictly greater than Rs5. A trigger opens at that
+  tick's price (ENTRY note `dip rule: PE 25000 fell Rs6.00 (120.00@.. -> 114.00) …
+  sid=…`), or is REFUSED after 15:15, after the EOD flat, or with the feed down. It is
+  one shot per arm. A feed loss clears the history. The executor also `hold`s an
+  armed leg, so it stays subscribed.
+* **`run_paper` (cron, disabled since F-120)** carries the card field but has no
+  tick half: it never enters on this rule.
+* Tests: `tests/unit/test_iof.py` (scan half, edges), `monitoring_app/tests/
+  test_dip.py` (the rolling fall, using the operator's 120→114 example, and both
+  books), `test_parity.py::test_parity_dip_rule` (the armed path, with loosened
+  thresholds).
+
+**Same lots, books and entry window as any other ENTER.** No new column in the
+both-sides CSV (that would change the schema mid-day). The arm and block reasons
+are in `reasons`, and the scan's `action` is in the run log.

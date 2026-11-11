@@ -93,6 +93,15 @@ class DhanRest:
         self._headers = self._make_headers(cid, tok)
         return True
 
+    # Dhan reports a dead/rotated token as HTTP 400 with these codes, not only 401/403.
+    _AUTH_ERROR_CODES = ("DH-901", "DH-906")
+
+    @classmethod
+    def _auth_rejected(cls, r: httpx.Response) -> bool:
+        if r.status_code in (401, 403):
+            return True
+        return r.status_code == 400 and any(c in r.text for c in cls._AUTH_ERROR_CODES)
+
     async def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
         reloaded = False
         for attempt in range(4):
@@ -105,13 +114,13 @@ class DhanRest:
                 r = await self._http.post(f"{API}{path}", json=body, headers=self._headers)
             except httpx.HTTPError as exc:
                 raise DhanError(f"{path}: network error {type(exc).__name__}") from exc
-            if r.status_code in (401, 403) and not reloaded and self._reload_credentials():
+            if self._auth_rejected(r) and not reloaded and self._reload_credentials():
                 reloaded = True  # token was rotated under us: retry once with the new one
                 continue
             if r.status_code != 429:
                 break
             await asyncio.sleep(1.0 + attempt)  # bounded back-off, then give up
-        if r.status_code in (401, 403):
+        if self._auth_rejected(r):
             raise DhanError(f"{path}: access token rejected ({r.status_code}) -- run `python autologin.py check`")
         if r.status_code == 429:
             raise DhanError(f"{path}: rate limited (429) after retries")

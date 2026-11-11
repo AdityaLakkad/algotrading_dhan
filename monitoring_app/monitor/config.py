@@ -51,6 +51,9 @@ class Settings:
     paper_last_entry: time = time(15, 15)
     paper_eod_flat: time = time(15, 25)
     paper_log_dir: Path = REPO_DIR / "logs" / "streamlit"
+    # split mode (F-122): data service + one process per executor + the UI, via hub.py
+    mode: str = "single"  # "single" (everything in serve.py) | "split"
+    hub_port: int = 8765
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -73,7 +76,10 @@ class Settings:
             paper_last_entry=time.fromisoformat(e.get("MONITOR_PAPER_LAST_ENTRY", "15:15")),
             paper_eod_flat=time.fromisoformat(e.get("MONITOR_PAPER_EOD", "15:25")),
             paper_log_dir=Path(e.get("MONITOR_PAPER_LOG_DIR", str(REPO_DIR / "logs" / "streamlit"))),
+            mode=e.get("MONITOR_MODE", "single"),
+            hub_port=int(e.get("MONITOR_HUB_PORT", "8765")),
         )
+
 
 
 def load_params(s: Settings) -> dict[str, Any]:

@@ -8,6 +8,8 @@
               all 24 dimension calls dispatched concurrently
     day       purges other days' files and rolls over at midnight
     paper     the 5m-grid scan (09:30-15:25) driving the paper ladder book
+    hub       split mode (F-122): the scan, the ticks and the market state are
+              published to the executor and UI processes instead (`hub.py`)
 
 Runs in a background thread (Streamlit owns the main thread). The UI only
 reads `latest`, `status`, `series()` and `tape()`; it never touches the loop.
@@ -30,6 +32,7 @@ from . import scoring
 from .config import REPO_DIR, Settings, load_credentials, load_params
 from .dhan import IST, SEG_FNO, SEG_IDX, DhanError, DhanFeed, DhanRest, Tick
 from .models import Bar, DayBaseline, Leg, MarketView
+from .hub import Hub, card_to_wire, chain_slice
 from .paper import PaperBook, PaperConfig, next_scan
 from .store import History, baseline_path, db_path, load_baseline, purge_other_days, save_baseline
 
@@ -65,8 +68,9 @@ def market_open(t: datetime) -> bool:
 
 
 class Engine:
-    def __init__(self, settings: Settings | None = None) -> None:
+    def __init__(self, settings: Settings | None = None, hub: Hub | None = None) -> None:
         self.s = settings or Settings.from_env()
+        self.hub = hub
         self.cfg = load_params(self.s)
         self._cid, self._tok = load_credentials(self.s)
         self.step = float(self.cfg["indices"][self.s.underlying].get("strike_step", 50))
@@ -98,7 +102,8 @@ class Engine:
         self._last_key: tuple[Any, ...] | None = None
         self._last_persist = 0.0
         self.transitions: deque[dict[str, Any]] = deque(maxlen=500)
-        self.paper_cfg = self._paper_config() if self.s.paper else None
+        self.grid_cfg = self._paper_config()  # the 5m scan grid (and the ladder's settings)
+        self.paper_cfg = self.grid_cfg if self.s.paper else None
         self.paper: PaperBook | None = None
         self.next_paper_scan: datetime | None = None
 
@@ -143,6 +148,8 @@ class Engine:
             self._supervise("score", self._score_loop),
             self._supervise("day", self._day_loop),
             self._supervise("paper", self._paper_loop),
+            *([self._supervise("hub", self.hub.serve), self._supervise("publish", self._publish_loop)]
+              if self.hub is not None else []),
         )
 
     async def _supervise(self, name: str, fn: Any) -> None:
@@ -246,6 +253,8 @@ class Engine:
                 want.add(("NSE_FNO", sid))
         if self.paper is not None and self.paper.ladder.is_open():
             want.add(("NSE_FNO", self.paper.ladder.security_id))  # never lose the held leg
+        if self.hub is not None:
+            want |= {("NSE_FNO", sid) for sid in self.hub.held_sids()}  # executors' held legs
         await self.feed.want(want)
         self.status["subscribed"] = len(self.feed._wanted)
 
@@ -281,6 +290,9 @@ class Engine:
             ltp = f.get("ltp")
             if self.paper is not None and ltp and ltp > 0:
                 self.paper.on_tick(tick.security_id, now_ist(), float(ltp))
+            if self.hub is not None and ltp and ltp > 0:
+                self.hub.publish({"type": "tick", "sid": tick.security_id, "ts": now_ist().isoformat(),
+                                  "ltp": float(ltp)}, role="executor")
         else:
             return
         with self._lock:
@@ -350,6 +362,9 @@ class Engine:
                         self.baseline = b
                 elif t.time() >= OPEN or t.weekday() >= 5:
                     await self._capture_baseline()
+            if self.baseline is not None and self.baseline.trade_date == self.day:
+                # _supervise records a failed capture but never clears it; a later success must.
+                self.status["errors"].pop("baseline", None)
             await asyncio.sleep(15)
 
     async def _capture_baseline(self) -> None:
@@ -469,6 +484,9 @@ class Engine:
             self.latest_card, self.latest = card, row
             with self._lock:
                 self._series.append(row)
+            if self.hub is not None:
+                self.hub.publish({"type": "row", "row": row, "changed": changed,
+                                  "transition": self.transitions[0] if changed else None}, role="ui")
             mono = _time.monotonic()
             if self.history and (changed or mono - self._last_persist >= self.s.history_every_s):
                 self.history.append(row, changed=changed)
@@ -495,27 +513,35 @@ class Engine:
         )
 
     async def _paper_loop(self) -> None:
-        assert self.paper_cfg is not None or not self.s.paper
-        if self.paper_cfg is None:
+        """The 5m grid. Drives the in-process ladder book (single mode) and/or
+        publishes each scan to the executors (split mode, `self.hub`)."""
+        if self.paper_cfg is None and self.hub is None:
             return
+        grid = self.grid_cfg
         while True:
             book, now = self.paper, now_ist()
-            if book is not None:
-                if self._spot is not None:
-                    book.on_feed(self.feed.connected)
+            if book is not None and self._spot is not None:
+                book.on_feed(self.feed.connected)
+            if book is not None or self.hub is not None:
                 if self.next_paper_scan is None or self.next_paper_scan.date() != now.date():
-                    self.next_paper_scan = next_scan(now, self.paper_cfg)
+                    self.next_paper_scan = next_scan(now, grid)
                 slot = self.next_paper_scan
                 if slot is not None and now >= slot:
-                    self.next_paper_scan = next_scan(slot, self.paper_cfg)
+                    self.next_paper_scan = next_scan(slot, grid)
                     await self._paper_scan(book, slot)
-                if not book.flattened and now.weekday() < 5 and now.time() >= self.paper_cfg.eod_flat:
-                    book.eod()
+            if book is not None and not book.flattened and now.weekday() < 5 and now.time() >= grid.eod_flat:
+                book.eod()
             await asyncio.sleep(0.2)
 
-    async def _paper_scan(self, book: PaperBook, slot: datetime) -> None:
+    def _scan_log(self, book: PaperBook | None, event: str, **kw: Any) -> None:
+        if book is not None:
+            book.run.write(event, level="warning", **kw)
+        if self.hub is not None:
+            self.hub.publish({"type": "scan_failed", "event": event, **kw}, role="executor")
+
+    async def _paper_scan(self, book: PaperBook | None, slot: datetime) -> None:
         """Score once at the slot -- with the 5m bars refetched first so the bar
-        that just closed is in hand -- and hand the card to the book."""
+        that just closed is in hand -- and hand the card to the book(s)."""
         t0 = _time.perf_counter()
         bars_ok = True
         if self._spot is not None:
@@ -523,10 +549,10 @@ class Engine:
                 await asyncio.wait_for(self._refresh_bars(), timeout=4)
             except Exception as exc:  # stale bars are scored and named, never hidden
                 bars_ok = False
-                book.run.write("scan bar refresh failed", level="warning", slot=f"{slot:%H:%M}", detail=str(exc)[:200])
+                self._scan_log(book, "scan bar refresh failed", slot=f"{slot:%H:%M}", detail=str(exc)[:200])
         view = self.build_view()
         if view is None:
-            book.run.write("scan skipped: no market view yet", level="warning", slot=f"{slot:%H:%M}")
+            self._scan_log(book, "scan skipped: no market view yet", slot=f"{slot:%H:%M}")
             return
         card = await scoring.evaluate_async(view, self.cfg)
         last_bar = scoring.only_closed(view.index_bars)[-1:] if view.index_bars else ()
@@ -539,7 +565,41 @@ class Engine:
             "bar_race": None if last_close is None else last_close < slot,
             "inputs_missing": flatten(card, view, self.cfg)["inputs_missing"],
         }
-        book.on_scan(slot, card, view.chain, self.step, timing)
+        if self.hub is not None:
+            self.hub.publish({"type": "scan", "slot": slot.isoformat(), "card": card_to_wire(card),
+                              "chain": chain_slice(view.chain, view.atm, self.step), "step": self.step,
+                              "timing": timing}, role="executor")
+        if book is not None:
+            book.on_scan(slot, card, view.chain, self.step, timing)
+
+    # -- hub (split mode) ------------------------------------------------
+
+    def ui_init(self) -> dict[str, Any]:
+        with self._lock:
+            return {"series": list(self._series), "transitions": list(self.transitions)}
+
+    async def _publish_loop(self) -> None:
+        """Heartbeat to every client, market state to the UIs, once a second."""
+        assert self.hub is not None
+        hub = self.hub
+        hub.on_ui_connect = self.ui_init
+        hub.on_holds_changed = self._update_subscription
+        while True:
+            await asyncio.sleep(1.0)
+            feed = getattr(self, "feed", None)
+            nxt = self.next_paper_scan
+            hub.publish({"type": "hb", "ts": now_ist().isoformat(),
+                         "feed": bool(feed and feed.connected and self._spot is not None),
+                         "next_scan": nxt.isoformat() if nxt else None})
+            self.status["hub_clients"] = hub.clients()
+            hub.publish({
+                "type": "market", "status": self.status, "tape": self.tape(),
+                "ticks_per_sec": self.ticks_per_sec(), "day": self.day.isoformat(),
+                "expiry": self.expiry.isoformat() if self.expiry else None,
+                "baseline": self.baseline.to_json() if self.baseline else None,
+                "card": card_to_wire(self.latest_card) if self.latest_card else None,
+                "next_scan": nxt.isoformat() if nxt else None, "books": hub.books,
+            }, role="ui")
 
 
 _shared: Engine | None = None

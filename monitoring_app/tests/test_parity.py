@@ -175,10 +175,11 @@ def _to_framework(v: MarketView) -> object:
     )
 
 
-def _compare(seed: int, make: object = None) -> None:
+def _compare(seed: int, make: object = None, cfg: dict | None = None) -> dict:
+    cfg = cfg or CFG
     v = (make or _case)(seed)  # type: ignore[operator]
-    mine = scoring.evaluate(v, CFG)
-    ref = iof.run_signal(_to_framework(v), CFG)
+    mine = scoring.evaluate(v, cfg)
+    ref = iof.run_signal(_to_framework(v), cfg)
     ctx = f"seed={seed}"
     assert mine["verdict"] == ref["verdict"], ctx
     assert mine["live"] == ref["live"], ctx
@@ -188,6 +189,7 @@ def _compare(seed: int, make: object = None) -> None:
     assert mine["reasons"] == ref["reasons"], ctx
     assert mine.get("spread_rule_fired", False) == ref.get("spread_rule_fired", False), ctx
     assert mine.get("dominance_rule_fired", False) == ref.get("dominance_rule_fired", False), ctx
+    assert mine.get("dip_watch") == ref.get("dip_watch"), ctx
     if "sides_detail" in ref:
         for s in ("CE", "PE"):
             r, m = ref["sides_detail"][s], mine["sides"][s]
@@ -208,6 +210,7 @@ def _compare(seed: int, make: object = None) -> None:
         assert {k: mine["targets"][k] for k in ("method", "t1", "t2", "t3", "sl", "spot_sl")} == {
             k: r[k] for k in ("method", "t1", "t2", "t3", "sl", "spot_sl")
         }, ctx
+    return mine
 
 
 @pytest.mark.parametrize("block", range(20))
@@ -227,6 +230,25 @@ def test_breakouts_reach_take() -> None:
     assert sum(c["decision"] == "TAKE" for c in cards) > 50
     assert sum(bool(c.get("spread_rule_fired")) for c in cards) > 20
     assert sum(bool(c.get("dominance_rule_fired")) for c in cards) > 0
+
+
+def _dip_friendly() -> dict:
+    """The shipped dip rule arms on no random case (it needs both sides
+    hard-skipped AND every anti-trap clear), so loosen it and the anti-traps
+    the scorers share until the armed path is exercised too (F-123)."""
+    from copy import deepcopy
+
+    c = deepcopy(CFG)
+    c["hard_skip_dip_rule"].update(min_spread=0.0, min_side_score=-100.0, never_override=[])
+    c["antitrap"].update(at3_move_pct=-1.0, at4_d1_min=99, at6_vv_min=0.0, at6_d11_min=-99, at6_d2_min=-99)
+    return c
+
+
+def test_parity_dip_rule() -> None:
+    cfg = _dip_friendly()
+    cards = [_compare(s, cfg=cfg) for s in range(3000)]
+    assert sum(c["dip_watch"] is not None for c in cards) > 20
+    assert sum(any("dip rule" in r and "blocked by" in r for r in c["reasons"]) for c in cards) > 20
 
 
 def test_verdicts_are_diverse() -> None:

@@ -740,6 +740,53 @@ def human_decision(verdict: str, live: bool, sit_out: bool) -> str:
     return verdict if verdict == "WATCH" else "SKIP"
 
 
+def hard_skip_dip(better: SideResult, other: SideResult, regime: str, v: MarketView, cfg: Cfg,
+                  reasons: list[str]) -> dict[str, Any] | None:
+    """Hard-skip override, 5m dip entry (operator, 2026-10-23, F-123). Only
+    reached when BOTH sides hard-skipped. Arms a dip watch on the higher-adj
+    side; the books buy on a tick when the traded strike's LTP has fallen more
+    than min_fall_rupees over lookback_s. Never d3_illiquid; anti-traps, AT4 and
+    regime C block it. The card's verdict is not changed."""
+    hr = cfg.get("hard_skip_dip_rule") or {}
+    if not hr.get("enabled"):
+        return None
+    spread = abs(better.adj - other.adj)
+    if spread < float(hr["min_spread"]) or better.adj <= float(hr["min_side_score"]):
+        return None
+    tag = f"dip rule {better.side} adj={better.adj} / {other.side} adj={other.adj}"
+    banned = sorted(set(better.vetoes) & set(hr["never_override"]))
+    if banned:
+        reasons.append(f"{tag} not armed: {','.join(banned)} is never overridden")
+        return None
+    sc, a = better.scores, cfg["antitrap"]
+    at7, _ = premium_dislocation(v.leg_bars.get(better.side, ()), v.index_bars, better.leg.delta, cfg)
+    blocks = [name for name, hit in (
+        ("regime C", regime == "C"),
+        ("AT1", better.at1),
+        ("AT2", sc["d9"] < 1),
+        ("AT3", abs(better.move_pct) <= a["at3_move_pct"] and sc["d11"] == 0),
+        ("AT4", sc["d1"] >= a["at4_d1_min"] and abs(better.dirmove) < a["at4_dirmove_pct"]),
+        ("AT6", not (
+            better.vol_velocity >= a["at6_vv_min"]
+            and better.leg.ltp_chg_pct > 0
+            and sc["d11"] >= a["at6_d11_min"]
+            and sc["d2"] >= a["at6_d2_min"]
+        )),
+        ("AT7", at7),
+    ) if hit]
+    if blocks:
+        reasons.append(f"{tag} blocked by {'+'.join(blocks)}")
+        return None
+    reasons.append(
+        f"{tag}: |spread|={spread:.2f} >= {hr['min_spread']} -> watching {better.side} for a "
+        f"> Rs{hr['min_fall_rupees']} fall over {hr['lookback_s']}s"
+    )
+    return {
+        "side": better.side, "adj": better.adj, "other_adj": other.adj, "spread": round(spread, 2),
+        "min_fall_rupees": float(hr["min_fall_rupees"]), "lookback_s": float(hr["lookback_s"]),
+    }
+
+
 def decide(v: MarketView, market: dict[str, Any], gates: tuple[list[str], list[str], bool], sides: dict[str, SideResult], cfg: Cfg) -> dict[str, Any]:
     """Combine market features, gates and both sides into a verdict card."""
     fatal, dq_flags, ev_sit = gates
@@ -772,6 +819,7 @@ def decide(v: MarketView, market: dict[str, Any], gates: tuple[list[str], list[s
         "spread": None,
         "spread_rule_fired": False,
         "dominance_rule_fired": False,
+        "dip_watch": None,
     }
     if fatal:
         card["reasons"] += fatal
@@ -786,6 +834,7 @@ def decide(v: MarketView, market: dict[str, Any], gates: tuple[list[str], list[s
         other = sides["PE" if better.side == "CE" else "CE"]
         card["chosen"] = better.side
         card["reasons"] += [f"{r.side}:{k}" for r in (better, other) for k in r.vetoes]
+        card["dip_watch"] = hard_skip_dip(better, other, regime, v, cfg, card["reasons"])
         card["sit_out"] = regime == "C"
         return _finish(card)
     if len(viable) == 2 and sides["CE"].adj == sides["PE"].adj:
@@ -935,7 +984,7 @@ def _no_atm_card(v: MarketView) -> dict[str, Any]:
         "verdict": "SKIP", "live": False, "lots": 0, "sit_out": False, "sides": {},
         "chosen": None, "gate": "no_atm_chain", "reasons": ["No ATM chain (CE or PE leg missing)"],
         "at": {}, "dq_flags": [], "spread": None, "spread_rule_fired": False,
-        "dominance_rule_fired": False,
+        "dominance_rule_fired": False, "dip_watch": None,
     })
 
 

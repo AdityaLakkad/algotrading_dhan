@@ -108,6 +108,7 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
         "reasons": [],
         "flags": {},
         "both_sides": {},
+        "dip_watch": None,
         "atm_strike": snap.atm_strike,
         "expiry": snap.expiry,
         "dte": snap.dte,
@@ -162,6 +163,7 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
         card["side_spread"] = round(abs(sides["CE"]["adj"] - sides["PE"]["adj"]), 2)
         card["spread_rule_fired"] = False
         card["dominance_rule_fired"] = False
+        card["dip_watch"] = _hard_skip_dip(better, other, regime, snap, cfg, card["reasons"])
         card["sit_out"] = regime == "C"
         card["verdict"] = "SKIP"
         return card
@@ -344,6 +346,78 @@ def run_signal(snap: Snapshot, cfg: dict[str, Any]) -> dict[str, Any]:
     if verdict == "WATCH":
         card["at5_trigger"] = AT.at5_trigger(chosen["side"], b.y_high, b.y_low, cfg)
     return card
+
+
+def _hard_skip_dip(
+    better: dict[str, Any],
+    other: dict[str, Any],
+    regime: str,
+    snap: Snapshot,
+    cfg: dict[str, Any],
+    reasons: list[str],
+) -> dict[str, Any] | None:
+    """OPERATOR RULE, 2026-10-23: hard-skip override with a 5m dip entry (F-123).
+
+    NOT from iof_v2. Reached only when BOTH sides hard-skipped. The higher-adj
+    side arms a dip watch when its adj > min_side_score, the spread is >=
+    min_spread, none of its hard skips is in never_override (d3_illiquid: no
+    fair fill), and no anti-trap, AT4 or regime C blocks it. The watch is the
+    scan's half of the rule; the tick half (LTP fell > min_fall_rupees over
+    lookback_s on the traded strike) lives in the paper books, not here --
+    this function stays pure. The card's verdict is not changed.
+    """
+    hr = cfg.get("hard_skip_dip_rule") or {}
+    if not hr.get("enabled"):
+        return None
+    spread = abs(better["adj"] - other["adj"])
+    if spread < float(hr["min_spread"]) or better["adj"] <= float(hr["min_side_score"]):
+        return None
+    side = better["side"]
+    tag = f"dip rule {side} adj={better['adj']} / {other['side']} adj={other['adj']}"
+    banned = sorted(set(better["hard_skips"]) & set(hr["never_override"]))
+    if banned:
+        reasons.append(f"{tag} not armed: {','.join(banned)} is never overridden")
+        return None
+    sc = better["scores"]
+    at7, _ = AT.at7_premium_dislocation(
+        snap.option_candles_5m.get((snap.atm_strike, side), ()),
+        snap.index_candles_5m,
+        better["quote"].delta,
+        cfg,
+    )
+    blocks = [
+        name
+        for name, hit in (
+            ("regime C", regime == "C"),
+            ("AT1", better["at1_fired"]),
+            ("AT2", AT.at2_no_candle_confirm(sc["d9"])),
+            ("AT3", AT.at3_mean_reversion(better["move_pct"], sc["d11"], cfg)),
+            ("AT4", AT.at4_wait_no_follow_through(sc["d1"], better["dirmove"], cfg)),
+            (
+                "AT6",
+                AT.at6_kinetic_fail(
+                    better["vol_velocity"], better["quote"].ltp_change_pct, sc["d11"], sc["d2"], cfg
+                ),
+            ),
+            ("AT7", at7),
+        )
+        if hit
+    ]
+    if blocks:
+        reasons.append(f"{tag} blocked by {'+'.join(blocks)}")
+        return None
+    reasons.append(
+        f"{tag}: |spread|={spread:.2f} >= {hr['min_spread']} -> watching {side} for a "
+        f"> Rs{hr['min_fall_rupees']} fall over {hr['lookback_s']}s"
+    )
+    return {
+        "side": side,
+        "adj": better["adj"],
+        "other_adj": other["adj"],
+        "spread": round(spread, 2),
+        "min_fall_rupees": float(hr["min_fall_rupees"]),
+        "lookback_s": float(hr["lookback_s"]),
+    }
 
 
 # -- gates (port of iof/engine/gates.py, minus the wall-clock market gate which

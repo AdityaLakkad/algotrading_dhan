@@ -73,6 +73,10 @@ places no orders and never touches `OrderManager`, a broker, or
 evaluator still sees only `BarClose(5m)`**, and moving any tick-driven exit
 into the order path needs a fresh operator decision, not this one.
 
+The monitor's paper books (outside the framework, never import it, no broker) also
+exit on ticks: the ladder (F-120) and the pure-trailing book (F-122, operator
+2026-10-19, paper only). Same scope: simulated fills only.
+
 ### I6 — Position state comes from fills
 
 `Position` is reconstructed only from `Fill` records — broker truth. There is no code path that sets position quantity, average price, or state from a decision or signal price.

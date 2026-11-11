@@ -11,7 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from monitor import charts
-from monitor.config import ConfigError
+from monitor.config import ConfigError, Settings
 from monitor.dhan import IST
 from monitor.engine import Engine, market_open, shared
 from monitor.scoring import DIM_LABELS, DIMS
@@ -22,7 +22,14 @@ DC = charts.DECISION_COLORS
 
 @st.cache_resource(show_spinner="Connecting to Dhan…")
 def get_engine() -> Engine:
+    if Settings.from_env().mode == "split":  # F-122: the data service runs in its own process
+        from monitor.remote import RemoteEngine
+
+        return RemoteEngine()  # type: ignore[return-value]  # same read surface as Engine
     return shared()
+
+
+SPLIT = Settings.from_env().mode == "split"
 
 
 def theme() -> str:
@@ -83,6 +90,12 @@ def status_strip() -> None:
         badge(f"eval {fmt(s.get('eval_ms'))} ms", "#64748b"),
         badge(f"{s.get('subscribed', 0)} instruments", "#64748b"),
     ]
+    if SPLIT:
+        hub_ok = engine.hub_connected  # type: ignore[attr-defined]
+        parts.append(badge("● DATA SERVICE" if hub_ok else "○ DATA SERVICE DOWN", "#16a34a" if hub_ok else "#dc2626"))
+        for name in ("ladder",):
+            ok = engine.executor_connected(name)  # type: ignore[attr-defined]
+            parts.append(badge(f"{'●' if ok else '○'} {name} executor", "#16a34a" if ok else "#dc2626"))
     b = engine.baseline
     if b is None:
         parts.append(badge("BASELINE PENDING (captured from 09:15)", "#d97706"))
@@ -456,7 +469,8 @@ def paper_page() -> None:
     st.title("Paper trading")
     book = engine.paper
     if book is None:
-        st.warning("Paper book is off (MONITOR_PAPER=0).")
+        st.warning("Ladder executor not connected (`python executor.py ladder`)." if SPLIT
+                   else "Paper book is off (MONITOR_PAPER=0).")
         return
     c = book.cfg
     st.caption(
@@ -469,7 +483,7 @@ def paper_page() -> None:
 
     @st.fragment(run_every="1s")
     def board() -> None:
-        snap = book.snapshot()
+        snap = (engine.paper or book).snapshot()
         trades = snap["trades"]
         closed = [t for t in trades if t.pnl_rupees is not None]
         realized = round(sum(t.pnl_rupees or 0.0 for t in closed), 2)
@@ -516,7 +530,7 @@ def paper_page() -> None:
 
     @st.fragment(run_every="5s")
     def logs() -> None:
-        snap = book.snapshot()
+        snap = (engine.paper or book).snapshot()
         a, b = st.columns([3, 2])
         with a:
             st.markdown("**5-minute scans** (newest first)")
