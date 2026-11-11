@@ -2076,3 +2076,21 @@ guardrail lint (`pyproject.toml`, `tools/lint.py` SKIP_PREFIXES, by repo-relativ
 `test_only_tools_research_is_exempt`). The scripts use pandas and print, and are never imported by
 the framework or the monitor. If any of it is ever promoted into a strategy, it moves under
 `algoframework/strategies/` or the monitor and meets every rule there.
+
+**2026-11-11 — round 2 (each check fixed before it was run; OOS still untouched).**
+`/charts/rollingoption` still DH-905 (also with the monitor's traffic irrelevant — a validation
+error, not a rate limit). **OPEN: raise with Dhan support.**
+
+* *Walk-forward regime selection* (`walkforward.py`): each quarter picks, from the previous 4
+  quarters only, among 7 single-condition filters; sits out when the best trailing PF < 1.
+  2023Q1–2025Q3: **₹72k vs ₹89k for the static "no expiry day" rule** (DD −24k vs −34k).
+  Adaptive selection adds nothing demonstrable; "skip expiry day" is the only filter that holds.
+* *Execution economics* (`execution.py`, no expiry day): costs ≈ ₹160/trade ≈ the size of the
+  edge. VAL gross ₹36k on 209 trades vs costs ₹34k. Slippage 0.5/side → VAL PF 1.05; 1.5/side →
+  0.92. One strike ITM and a 60-min grid do not help (VAL PF 1.01 / 0.97).
+
+**Conclusion so far: no buy-only intraday NIFTY strategy built from index price + VIX survives
+validation with a margin worth trading at ₹1L.** Noise momentum is real but thin and lumpy
+(IS profit concentrated in 2022 and 2024Q1–Q2), ~breakeven Jul 2024 – Aug 2025 after costs,
+one-lot drawdowns of ₹34–46k. Not promoted. Options-flow inputs (OI, IV, PCR) — the monitor's own
+"matrices" — have no usable history yet: 26 logged days, and rollingoption is down.

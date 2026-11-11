@@ -21,6 +21,7 @@ import options
 from data import expiry_for
 
 QTY = 65  # research P&L is per 1 lot of the current size
+STRIKE_STEPS_ITM = 0  # 0 = ATM; 1 = one 50-pt strike in the money (CE lower, PE higher)
 
 
 @dataclass
@@ -62,7 +63,7 @@ def simulate(day: date, df: pd.DataFrame, sig: Signal, dte: int, slip: float, qt
         return None
     mins = df.index.hour * 60 + df.index.minute
     s_in = o[e]
-    strike = round(s_in / 50.0) * 50.0
+    strike = round(s_in / 50.0) * 50.0 + (-50.0 if sig.call else 50.0) * STRIKE_STEPS_ITM
     vix_in = v[sig.i]
     if not np.isfinite(vix_in) or vix_in <= 0:
         return None  # no vol, no price: refuse rather than invent (CLAUDE.md rule 2)
