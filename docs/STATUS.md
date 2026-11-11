@@ -85,7 +85,7 @@ either — each names the boundaries that were decided rather than stated):
 
 * **F-126, the hold book (2026-11-11).** A second paper book beside the unchanged
   ladder on the same ENTER scans: bought at the ask, sold at the bid, no averaging, stop
-  bid <= entry−8, time exit 60 min, EOD. Net of charges per trade. Split mode is now
+  bid <= entry−8, time exit 120 min, EOD. Net of charges per trade. Split mode is now
   4 processes (data, ladder, hold, UI). Logs: `logs/streamlit/<day>/hold/`. Research
   behind it: F-124 (new strategy study), F-125 (ladder diagnosis).
 

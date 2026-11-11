@@ -2167,3 +2167,17 @@ afterwards without a second book).
 **Historical test: not possible yet.** `/charts/rollingoption` still DH-905 (F-124), and the IOF score
 needs chain inputs that index bars cannot rebuild. The only history is F-125's 23-day counterfactual.
 Judge after 4–6 weeks of forward data: net P&L, worst day, and the ladder's `pnl_ltp` gap.
+
+**2026-11-11 — parameters set from the research (operator: "put best parameter settings according to
+your research").** Grid on the 23 logged days (`tools/research/hold_grid.py`; 1 lot, model premia,
+slippage 0.75/side; stop 6/8/12/none × hold 30–EOD × adj ≥ 0/18/21):
+
+* **hold: 60 → 120 min.** Monotone in holding time: 30 min loses (PF 0.86–0.97), and every hold
+  from 75 min to EOD is positive (PF 1.30–1.63, worst day ≈ −₹3.6k/lot at stop 8) with no
+  consistent order inside that range. 120 = the middle of the plateau, not its best cell; 60 sat
+  on the edge where it falls away.
+* **stop: 8 (unchanged).** 8 ≈ 12 > 6; no stop doubles the worst day (−₹7–11k/lot).
+* **adj filter: none (unchanged).** adj ≥ 21 shows higher PF but adj ≥ 18 is WORSE than no
+  filter — non-monotone on ~40 trades reads as noise. adj is logged per trade for later review.
+
+Still 23 days, one regime, modelled premia: these are the best-supported settings, not proven ones.

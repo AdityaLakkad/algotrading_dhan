@@ -44,7 +44,7 @@ class HoldConfig:
     lots: int
     lot_size: int
     stop_pts: float = 8.0
-    hold_minutes: float = 60.0
+    hold_minutes: float = 120.0
     strike_selection: str = "atm"
     last_entry: dtime = dtime(15, 15)
     eod_flat: dtime = dtime(15, 25)

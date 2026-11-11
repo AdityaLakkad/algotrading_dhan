@@ -20,7 +20,7 @@ restart (rebuilt from the ladder CSV). Settings: `MONITOR_PAPER` (1),
 
 **Hold book (F-126, 2026-11-11).** A second paper book beside the unchanged ladder, on the same
 ENTER scans and the same leg: bought at the ASK, sold at the BID, no averaging; exit when the bid is
-`MONITOR_HOLD_STOP` (8) below the entry, `MONITOR_HOLD_MINUTES` (60) after entry, or EOD. Each trade
+`MONITOR_HOLD_STOP` (8) below the entry, `MONITOR_HOLD_MINUTES` (120) after entry, or EOD. Each trade
 records bid/ask P&L, what an LTP fill would have shown, and charges (brokerage, STT, exchange, SEBI,
 stamp, GST) -> `net_rupees`. Logs: `../logs/streamlit/<YYYYMMDD>/hold/iof_hold_{events,trades,run}_<day>.*`.
 Screen: "Hold book". Lots: `MONITOR_HOLD_LOTS` (0 = `ladder.lots`).

@@ -2,7 +2,7 @@
 # Split mode (F-122): four processes in tmux session "${MONITOR_TMUX:-iofmon}", one window each.
 #   data    data_service.py      Dhan feed / chain / candles / scoring / 5m scan -> local hub
 #   ladder  executor.py ladder   averaging-ladder paper book (unchanged rule)
-#   hold    executor.py hold     hold book: same ENTER scans, bid/ask fills, stop / 60-min exit (F-126)
+#   hold    executor.py hold     hold book: same ENTER scans, bid/ask fills, stop / 120-min exit (F-126)
 #   ui      serve.py             Streamlit, reads the hub
 # Each window restarts its process if it dies (books restore open positions from their CSVs).
 # Nothing here can place an order.
