@@ -2094,3 +2094,40 @@ validation with a margin worth trading at ₹1L.** Noise momentum is real but th
 (IS profit concentrated in 2022 and 2024Q1–Q2), ~breakeven Jul 2024 – Aug 2025 after costs,
 one-lot drawdowns of ₹34–46k. Not promoted. Options-flow inputs (OI, IV, PCR) — the monitor's own
 "matrices" — have no usable history yet: 26 logged days, and rollingoption is down.
+
+---
+
+## F-125 — diagnosis of the IOF ladder: where it makes and loses money (operator question, 2026-11-11)
+**Status:** 📋 **ANALYSIS ONLY — no rule changed (operator: "do not touch current working strategy")**
+
+**Asked:** "Are there any more ways to optimize the current strategy to execute better trades and
+get better profits?" Data: 397 ladder trades / 21 days, 1,982 scans / 28 days (to 2026-11-11 13:25).
+
+1. **Friction swamps the target.** Gross +₹31,785; estimated live costs ≈ ₹7.5L (STT, txn, GST,
+   brokerage per fill, slippage 0.75/side on every lot incl. adds). The +3 target is about 2× the
+   round-trip spread (~₹1.25). The paper book fills at LTP, so it does not see this.
+2. **Averaging is the loss engine.** 0–2 adds: 344 trades, gross +₹8.2L, no stops. 3 adds (40 lots):
+   53 trades, gross −₹7.9L, 79% stopped.
+3. **The ENTER signal has directional information, growing with horizon.** NIFTY moves in the
+   chosen direction after ENTER: +1.8 / +4.1 / +6.5 / +13.5 pts at 5 / 15 / 30 / 60 min (hit
+   54–59%), vs +0.6 / +2.5 / +3.7 / +7.0 for all scans; adj > 21 strongest (+15.4 pts at 60 min).
+   The ladder takes +3 premium (~6 index pts) in minutes and averages losers — it cuts the edge.
+4. **Counterfactual exits on the same ENTER scans** (`tools/research/ladder_exits.py`, 1 lot, model
+   premia, full costs; 14 variants tested on 23 days — the best are optimistic):
+
+| exit | n | gross | costs | net | PF | days + |
+|---|---:|---:|---:|---:|---:|---:|
+| +3/−8 premium, no adds | 430 | +1.4k | 69k | −68k | 0.16 | 0/23 |
+| hold 60 min | 74 | +22k | 12k | +10k | 1.18 | 12/23 |
+| index stop −16, hold 60 min | 125 | +30k | 20k | +10k | 1.17 | 12/23 |
+| adj ≥ 21, hold 30 min | 46 | +16k | 7k | +9k | 1.39 | 7/14 |
+| trail 15 / target +30 | 243–272 | | | −13k / −29k | 0.68–0.87 | |
+
+**Reading:** the fast-scalp exit has ~zero gross edge — all of it is friction. Holding the signal
+longer, with fewer trades and no averaging, keeps a small positive edge. 23 days is far too short to
+call it; the honest test is a forward A/B.
+
+**Proposals — each is a rule change and needs an operator ruling:**
+(a) paper fills at bid/ask instead of LTP (measurement, not strategy) so paper P&L means something;
+(b) a second paper book on the same ENTER scans: no averaging, premium/index stop, time exit ~60 min;
+(c) optionally only adj ≥ 21. Run (b) beside the unchanged ladder for 4–6 weeks before any decision.
