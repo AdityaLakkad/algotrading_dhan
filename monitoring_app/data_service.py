@@ -1,4 +1,4 @@
-"""Split mode, process 1 of 3: the data service (F-122).
+"""Split mode, process 1 of 4: the data service (F-122).
 
 Owns the Dhan WebSocket, the option chain, the candles, the baseline, the live
 scoring and the 5m scan grid -- the same `Engine` as single mode, with NO book
@@ -6,7 +6,8 @@ in it (MONITOR_PAPER is forced off). Scans, ticks and market state go out on
 the local hub (ws://127.0.0.1:MONITOR_HUB_PORT) to:
 
     python executor.py ladder    # process 2
-    MONITOR_MODE=split python serve.py ...   # process 3, the UI
+    python executor.py hold      # process 3
+    MONITOR_MODE=split python serve.py ...   # process 4, the UI
 
 Nothing here can place an order.
 """

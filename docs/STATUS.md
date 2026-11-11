@@ -83,6 +83,12 @@ either — each names the boundaries that were decided rather than stated):
   The pure-trailing book F-122 added was **REMOVED 2026-11-09** (operator): the ladder
   is the only paper book. Old logs stay in `logs/streamlit/<day>/trail/`.
 
+* **F-126, the hold book (2026-11-11).** A second paper book beside the unchanged
+  ladder on the same ENTER scans: bought at the ask, sold at the bid, no averaging, stop
+  bid <= entry−8, time exit 60 min, EOD. Net of charges per trade. Split mode is now
+  4 processes (data, ladder, hold, UI). Logs: `logs/streamlit/<day>/hold/`. Research
+  behind it: F-124 (new strategy study), F-125 (ladder diagnosis).
+
 **Logs are in dated folders (2026-10-07):** `logs/<YYYYMMDD>/` for `run_paper`,
 `logs/streamlit/<YYYYMMDD>/` for the monitor; the monitor also writes
 `iof_trades_<day>.csv` (per-trade max upside / drawdown in rupees) and has an

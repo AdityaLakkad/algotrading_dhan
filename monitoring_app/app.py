@@ -4,8 +4,8 @@
 
 Screens: the live decision board (views/live.py), today's full evaluation
 history (views/history.py) and the historical analysis of the paper logs
-(views/analysis.py). Paper trading (views/paper.py) simulates
-fills only -- nothing here can place an order.
+(views/analysis.py). Paper trading (views/paper.py) and the hold
+book (views/hold.py, split mode) simulate fills only -- nothing here can place an order.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ st.set_page_config(page_title="IOF Live Monitor", page_icon="📈", layout="wide
 pg = st.navigation([
     st.Page("views/live.py", title="Live", icon="⚡", default=True),
     st.Page("views/paper.py", title="Paper trading", icon="💹", url_path="paper"),
+    st.Page("views/hold.py", title="Hold book", icon="⏳", url_path="hold"),
     st.Page("views/analysis.py", title="Analysis", icon="🔍", url_path="analysis"),
     st.Page("views/history.py", title="Today's history", icon="🗂", url_path="history"),
 ])

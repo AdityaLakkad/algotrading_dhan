@@ -2131,3 +2131,39 @@ call it; the honest test is a forward A/B.
 (a) paper fills at bid/ask instead of LTP (measurement, not strategy) so paper P&L means something;
 (b) a second paper book on the same ENTER scans: no averaging, premium/index stop, time exit ~60 min;
 (c) optionally only adj ≥ 21. Run (b) beside the unchanged ladder for 4–6 weeks before any decision.
+
+---
+
+## F-126 — the hold book: a second paper execution with bid/ask fills (operator, 2026-11-11)
+**Status:** ✅ **IMPLEMENTED (2026-11-11), operator-directed** — paper only; live from the next 08:00 restart.
+The ladder (F-115/F-120) is UNCHANGED, including its LTP fills.
+
+**Asked:** "Sure go ahead" to F-125's proposals (a) bid/ask fills and (b) a second book that holds
+the ENTER signal; with the standing instruction "do not touch current working strategy".
+So (a) is implemented **inside the new book only** — the ladder's fills are not changed, and its
+paper P&L stays LTP-based (F-125 §1 quantifies that gap).
+
+**The rule (`monitoring_app/monitor/hold.py`):** same ENTER scans, leg, lots, 15:15 last entry and
+15:25 EOD as the ladder; bought at the leg's ASK at the scan; no averaging; exit on the first tick
+whose BID <= entry − 8 (STOP, sold at that bid, gap paid), or the first bid at/after entry + 60 min
+(TIME), or the last bid at EOD. No ask -> REFUSED; ticks without a bid never trigger an exit; no bid
+ever seen at EOD -> REFUSED unpriced. Per trade: `pnl_rupees` (bid/ask), `pnl_ltp_rupees` (what the
+ladder's convention would show), `charges_rupees`, `net_rupees`, adj (so adj >= 21 can be judged
+afterwards without a second book).
+
+**Decided by me, not stated — review these:**
+1. **Stop 8 premium points measured on the bid against the entry ask** (`MONITOR_HOLD_STOP`): the
+   ladder's stop distance, without averaging. F-125's counterfactual used an index stop (−16 pts ≈ −8
+   premium at delta 0.5).
+2. **60 minutes** (`MONITOR_HOLD_MINUTES`): where F-125's ENTER edge was largest.
+3. **ENTER scans only — not the F-123 dip triggers.** F-125 measured ENTER scans; dip entries are a
+   separate rule and would mix two signals in one A/B.
+4. **All ENTERs, not only adj >= 21**: adj is logged per trade, so the filter is evaluated afterwards.
+5. **Engine change, additive:** tick messages on the hub now carry `bid`/`ask` when the full packet
+   has them (zero = absent). The ladder executor ignores them.
+6. **Not deployed mid-session.** The bid/ask ticks need a data-service restart, which would interrupt
+   the ladder (GAP rows); the 08:00 cron `restart.sh` starts it with the hold window.
+
+**Historical test: not possible yet.** `/charts/rollingoption` still DH-905 (F-124), and the IOF score
+needs chain inputs that index bars cannot rebuild. The only history is F-125's 23-day counterfactual.
+Judge after 4–6 weeks of forward data: net P&L, worst day, and the ladder's `pnl_ltp` gap.

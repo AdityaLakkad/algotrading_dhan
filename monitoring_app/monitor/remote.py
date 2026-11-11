@@ -17,7 +17,8 @@ from typing import Any
 
 from .config import Settings, load_params
 from .engine import now_ist
-from .executor import ladder_config
+from .executor import hold_config, ladder_config
+from .hold import HoldConfig
 from .hub import HubClient, card_from_wire
 from .models import DayBaseline
 from .paper import PaperConfig
@@ -26,7 +27,7 @@ from .paper import PaperConfig
 class RemoteBook:
     """An executor's last published snapshot. Trades come back as attribute objects."""
 
-    def __init__(self, cfg: PaperConfig, snap: dict[str, Any], received: datetime) -> None:
+    def __init__(self, cfg: PaperConfig | HoldConfig, snap: dict[str, Any], received: datetime) -> None:
         self.cfg = cfg
         self._snap = snap
         self.received = received
@@ -41,7 +42,8 @@ class RemoteEngine:
     def __init__(self, settings: Settings | None = None) -> None:
         self.s = settings or Settings.from_env()
         self.cfg = load_params(self.s)
-        self._book_cfg: dict[str, PaperConfig] = {"ladder": ladder_config(self.s, self.cfg)}
+        self._book_cfg: dict[str, PaperConfig | HoldConfig] = {
+            "ladder": ladder_config(self.s, self.cfg), "hold": hold_config(self.s, self.cfg)}
         self.client = HubClient("ui", "streamlit", port=self.s.hub_port)
         self._lock = threading.Lock()
         self._series: deque[dict[str, Any]] = deque(maxlen=8000)
@@ -87,6 +89,10 @@ class RemoteEngine:
     @property
     def paper(self) -> RemoteBook | None:
         return self.book("ladder")
+
+    @property
+    def hold(self) -> RemoteBook | None:
+        return self.book("hold")
 
     def executor_connected(self, name: str) -> bool:
         """Is that executor connected to the hub right now (the data service's view)?"""

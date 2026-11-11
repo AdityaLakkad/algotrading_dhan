@@ -54,6 +54,10 @@ class Settings:
     # split mode (F-122): data service + one process per executor + the UI, via hub.py
     mode: str = "single"  # "single" (everything in serve.py) | "split"
     hub_port: int = 8765
+    # hold book (hold.py, F-126): ENTER scans, bought at the ask, no averaging, sold at the bid
+    hold_stop_pts: float = 8.0
+    hold_minutes: float = 60.0
+    hold_lots: int = 0  # 0 -> strategy_params.iof.ladder.lots
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -78,6 +82,9 @@ class Settings:
             paper_log_dir=Path(e.get("MONITOR_PAPER_LOG_DIR", str(REPO_DIR / "logs" / "streamlit"))),
             mode=e.get("MONITOR_MODE", "single"),
             hub_port=int(e.get("MONITOR_HUB_PORT", "8765")),
+            hold_stop_pts=float(e.get("MONITOR_HOLD_STOP", "8")),
+            hold_minutes=float(e.get("MONITOR_HOLD_MINUTES", "60")),
+            hold_lots=int(e.get("MONITOR_HOLD_LOTS", "0")),
         )
 
 

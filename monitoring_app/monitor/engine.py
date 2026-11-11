@@ -291,8 +291,11 @@ class Engine:
             if self.paper is not None and ltp and ltp > 0:
                 self.paper.on_tick(tick.security_id, now_ist(), float(ltp))
             if self.hub is not None and ltp and ltp > 0:
-                self.hub.publish({"type": "tick", "sid": tick.security_id, "ts": now_ist().isoformat(),
-                                  "ltp": float(ltp)}, role="executor")
+                msg = {"type": "tick", "sid": tick.security_id, "ts": now_ist().isoformat(), "ltp": float(ltp)}
+                for k in ("bid", "ask"):  # full packets carry the best bid/ask; the hold book fills at them (F-126)
+                    if f.get(k) and f[k] > 0:
+                        msg[k] = float(f[k])
+                self.hub.publish(msg, role="executor")
         else:
             return
         with self._lock:

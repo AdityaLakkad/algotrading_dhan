@@ -93,7 +93,7 @@ def status_strip() -> None:
     if SPLIT:
         hub_ok = engine.hub_connected  # type: ignore[attr-defined]
         parts.append(badge("● DATA SERVICE" if hub_ok else "○ DATA SERVICE DOWN", "#16a34a" if hub_ok else "#dc2626"))
-        for name in ("ladder",):
+        for name in ("ladder", "hold"):
             ok = engine.executor_connected(name)  # type: ignore[attr-defined]
             parts.append(badge(f"{'●' if ok else '○'} {name} executor", "#16a34a" if ok else "#dc2626"))
     b = engine.baseline
@@ -553,3 +553,59 @@ def paper_page() -> None:
                 st.line_chart(cum.set_index("exit")["cum_pnl"])
 
     logs()
+
+
+# ---------------------------------------------------------------------------
+# Screen -- the hold book (F-126, split mode): same ENTER scans, bid/ask fills, time exit
+# ---------------------------------------------------------------------------
+
+
+def hold_page() -> None:
+    st.title("Hold book")
+    book = getattr(engine, "hold", None)
+    if book is None:
+        st.warning("Hold executor not connected (`python executor.py hold`)." if SPLIT
+                   else "The hold book runs in split mode only (MONITOR_MODE=split, see README).")
+        return
+    c = book.cfg
+    st.caption(
+        f"Simulated fills only — no order can be placed from this app. Same ENTER scans and leg as the ladder "
+        f"({c.lots} lots × {c.lot_size}), but BOUGHT AT THE ASK and SOLD AT THE BID; no averaging; exit when the "
+        f"bid is {c.stop_pts:g} below the entry, or {c.hold_minutes:g} min after entry, or EOD {c.eod_flat:%H:%M}. "
+        f"Net = bid/ask P&L minus brokerage, STT, exchange, SEBI, stamp and GST."
+    )
+
+    @st.fragment(run_every="2s")
+    def board() -> None:
+        b = getattr(engine, "hold", None) or book
+        snap = b.snapshot()
+        trades = snap["trades"]
+        num = lambda k: sum(float(t[k]) for t in trades if t.get(k) not in (None, ""))  # noqa: E731
+        pos = snap["position"]
+        m = st.columns(6)
+        m[0].metric("Net P&L (₹)", fmt(round(num("net_rupees"), 2)))
+        m[1].metric("Gross at bid/ask (₹)", fmt(round(num("pnl_rupees"), 2)))
+        m[2].metric("Gross at LTP (₹)", fmt(round(num("pnl_ltp_rupees"), 2)))
+        m[3].metric("Charges (₹)", fmt(round(num("charges_rupees"), 2)))
+        m[4].metric("Trades", f"{len(trades)}")
+        m[5].metric("Open P&L at bid (₹)", fmt(pos["unrealized"] if pos else None))
+        if pos:
+            st.markdown(
+                f"**OPEN** {pos['side']} {int(pos['strike'])} · {pos['lots']} lots · bought at ask "
+                f"{fmt(pos['entry_ask'])} · bid {fmt(pos['bid'])} / LTP {fmt(pos['ltp'])} · stop (bid) "
+                f"{fmt(pos['stop'])} · time exit {pos['deadline'][11:19]}"
+            )
+        else:
+            st.info("No open position." + (" EOD flat done for today." if snap["flattened"] else
+                                             " Waiting for an ENTER on the next 5-minute scan."))
+        if trades:
+            st.dataframe(pd.DataFrame(list(reversed(trades))), hide_index=True, width="stretch")
+        if snap["events"]:
+            with st.expander("Events (newest first)"):
+                st.dataframe(pd.DataFrame(list(reversed(snap["events"]))).replace("", None),
+                             hide_index=True, width="stretch")
+        with st.expander("Log files"):
+            for k, p in snap["paths"].items():
+                st.code(f"{k:<7} {p}", language=None)
+
+    board()

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Split mode (F-122): three processes in tmux session "${MONITOR_TMUX:-iofmon}", one window each.
+# Split mode (F-122): four processes in tmux session "${MONITOR_TMUX:-iofmon}", one window each.
 #   data    data_service.py      Dhan feed / chain / candles / scoring / 5m scan -> local hub
 #   ladder  executor.py ladder   averaging-ladder paper book (unchanged rule)
+#   hold    executor.py hold     hold book: same ENTER scans, bid/ask fills, stop / 60-min exit (F-126)
 #   ui      serve.py             Streamlit, reads the hub
 # Each window restarts its process if it dies (books restore open positions from their CSVs).
 # Nothing here can place an order.
@@ -16,5 +17,6 @@ loop() {  # loop <logfile> <cmd...>
 tmux new-session -d -s "$S" -n data "$(loop data_service.log '.venv/bin/python data_service.py')"
 sleep 3  # let the hub bind before the clients start (they retry anyway)
 tmux new-window -t "$S" -n ladder "$(loop executor_ladder.log '.venv/bin/python executor.py ladder')"
+tmux new-window -t "$S" -n hold "$(loop executor_hold.log '.venv/bin/python executor.py hold')"
 tmux new-window -t "$S" -n ui "$(loop restart.log "./run.sh $*")"
 echo "split mode up in tmux session $S (tmux attach -t $S)"

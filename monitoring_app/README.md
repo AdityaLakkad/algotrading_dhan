@@ -18,19 +18,27 @@ restart (rebuilt from the ladder CSV). Settings: `MONITOR_PAPER` (1),
 (3), `MONITOR_PAPER_LOTS` (0 = `ladder.lots`), `MONITOR_PAPER_LAST_ENTRY` (15:15), `MONITOR_PAPER_EOD` (15:25),
 `MONITOR_PAPER_LOG_DIR`.
 
+**Hold book (F-126, 2026-11-11).** A second paper book beside the unchanged ladder, on the same
+ENTER scans and the same leg: bought at the ASK, sold at the BID, no averaging; exit when the bid is
+`MONITOR_HOLD_STOP` (8) below the entry, `MONITOR_HOLD_MINUTES` (60) after entry, or EOD. Each trade
+records bid/ask P&L, what an LTP fill would have shown, and charges (brokerage, STT, exchange, SEBI,
+stamp, GST) -> `net_rupees`. Logs: `../logs/streamlit/<YYYYMMDD>/hold/iof_hold_{events,trades,run}_<day>.*`.
+Screen: "Hold book". Lots: `MONITOR_HOLD_LOTS` (0 = `ladder.lots`).
+
 **Split mode (F-122, 2026-10-19).** The pure-trailing book was removed on 2026-11-09 (operator);
 only the ladder runs.
 
-Split mode is three processes joined by a local WebSocket hub on
+Split mode is four processes joined by a local WebSocket hub on
 `127.0.0.1:MONITOR_HUB_PORT` (8765), so data and execution are independent.
 
 | process | command | does |
 |---|---|---|
 | data service | `python data_service.py` | Dhan feed, chain, candles, baseline, scoring, the 5m scan; publishes scans, ticks, market state |
+| hold executor | `python executor.py hold` | the hold book (F-126) |
 | ladder executor | `python executor.py ladder` | the averaging ladder book above (rule unchanged); also writes signals / both_sides |
 | UI | `MONITOR_MODE=split python serve.py` | Streamlit, mirrors the hub (read-only) |
 
-`./run_split.sh` starts all three in tmux session `iofmon` (one window each, each restarted if it
+`./run_split.sh` starts all four in tmux session `iofmon` (one window each, each restarted if it
 dies; an open position is rebuilt from its CSV). `restart.sh` (cron, 08:00) now starts split mode;
 `MONITOR_MODE=single ./restart.sh` brings back the old one-process monitor (ladder only).
 An executor that loses the hub, or hears no heartbeat for 5 s, treats it as a feed loss (GAP row,

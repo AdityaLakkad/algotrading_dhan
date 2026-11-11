@@ -1,6 +1,7 @@
 """One executor process = one paper book, driven by the data service's hub (F-122).
 
     python executor.py ladder     # the averaging ladder (paper.PaperBook), unchanged rule
+    python executor.py hold       # the hold book (hold.HoldBook, F-126): bid/ask fills, time exit
 
 The executor never talks to Dhan and cannot place an order: it receives the 5m
 scan card and the F&O ticks from the hub, applies them to its book, and sends
@@ -23,11 +24,12 @@ from typing import Any
 
 from .config import Settings, load_params
 from .engine import now_ist
+from .hold import HoldBook, HoldConfig
 from .hub import HubClient, card_from_wire, chain_from_wire, dumps
 from .paper import PaperBook, PaperConfig
 
 HB_TIMEOUT_S = 5.0
-KINDS = ("ladder",)
+KINDS = ("ladder", "hold")
 
 
 def ladder_config(s: Settings, cfg: dict[str, Any]) -> PaperConfig:
@@ -45,7 +47,21 @@ def ladder_config(s: Settings, cfg: dict[str, Any]) -> PaperConfig:
     )
 
 
-Book = PaperBook
+def hold_config(s: Settings, cfg: dict[str, Any]) -> HoldConfig:
+    """Same leg, lots, entry window and EOD as the ladder; only the exit and the fills differ."""
+    lad = cfg.get("ladder") or {}
+    return HoldConfig(
+        lots=s.hold_lots or int(lad.get("lots", 10)),
+        lot_size=int(cfg["indices"][s.underlying]["lot_size"]),
+        stop_pts=s.hold_stop_pts,
+        hold_minutes=s.hold_minutes,
+        strike_selection=str(lad.get("strike_selection", "atm")),
+        last_entry=s.paper_last_entry,
+        eod_flat=s.paper_eod_flat,
+    )
+
+
+Book = PaperBook | HoldBook
 
 
 class Executor:
@@ -58,17 +74,22 @@ class Executor:
         self.cfg = load_params(self.s)
         self._now = now
         self.client = client or HubClient("executor", kind, port=self.s.hub_port)
-        self.book_cfg: PaperConfig = ladder_config(self.s, self.cfg)
+        self.book_cfg: PaperConfig | HoldConfig = (
+            ladder_config(self.s, self.cfg) if kind == "ladder" else hold_config(self.s, self.cfg))
         self.book: Book = self._new_book(self._now().date())
         self.last_hb: datetime | None = None
         self.feed_up: bool | None = None
         self._holds: list[str] = []
 
     def _new_book(self, day: date) -> Book:
-        return PaperBook(self.book_cfg, self.s.paper_log_dir, day, now=self._now)
+        if isinstance(self.book_cfg, PaperConfig):
+            return PaperBook(self.book_cfg, self.s.paper_log_dir, day, now=self._now)
+        return HoldBook(self.book_cfg, self.s.paper_log_dir, day, now=self._now)
 
     def held(self) -> list[str]:
         b = self.book
+        if isinstance(b, HoldBook):
+            return b.held_sids()
         held = [b.ladder.security_id] if b.ladder.is_open() else []
         # an armed dip watch (F-123) needs its leg's ticks even if ATM moves away
         return [*held, b.dip.armed.sid] if b.dip.armed is not None else held
@@ -78,7 +99,11 @@ class Executor:
     def handle(self, msg: dict[str, Any]) -> None:
         kind = msg.get("type")
         if kind == "tick":
-            self.book.on_tick(str(msg["sid"]), datetime.fromisoformat(msg["ts"]), float(msg["ltp"]))
+            sid, ts, ltp = str(msg["sid"]), datetime.fromisoformat(msg["ts"]), float(msg["ltp"])
+            if isinstance(self.book, HoldBook):
+                self.book.on_tick(sid, ts, ltp, msg.get("bid"), msg.get("ask"))
+            else:
+                self.book.on_tick(sid, ts, ltp)
         elif kind == "hb":
             self.last_hb = self._now()
             self._set_feed(bool(msg.get("feed")))

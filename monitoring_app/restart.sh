@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kill and restart the IOF Live Monitor in a detached tmux session "iofmon".
 # Used by cron at 08:00 so every day starts from a fresh process.
-# MONITOR_MODE=split (default since F-122): data service + ladder executor + UI, see run_split.sh.
+# MONITOR_MODE=split (default since F-122): data service + ladder + hold executors + UI, see run_split.sh.
 # MONITOR_MODE=single: the old one-process monitor (engine + ladder book + UI in serve.py).
 set -u
 cd "$(dirname "$0")"

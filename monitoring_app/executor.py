@@ -1,6 +1,7 @@
-"""Split mode, process 2: the ladder paper book (F-122).
+"""Split mode, processes 2 and 3: one paper book per process (F-122).
 
     python executor.py ladder    # averaging ladder, +3 / -8, 3 adds (F-120) -- unchanged
+    python executor.py hold      # hold book: bid/ask fills, stop -8, 60-min exit (F-126)
 
 Needs the data service (`data_service.py`) running. Simulated fills only.
 """
