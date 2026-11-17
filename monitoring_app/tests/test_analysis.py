@@ -197,3 +197,14 @@ def test_cumulative_of_nothing_is_none_not_zero(tmp_path: Path) -> None:
 
     c = cumulative([])
     assert c["trades"] == 0 and c["pnl"] is None and c["win_rate"] is None and c["max_equity_drawdown"] is None
+
+
+def test_verify_live_gate_does_not_flag_unopened_log_only_cards() -> None:
+    from monitor.analysis import DayData, verify_day
+
+    sig = [{"ts_ist": "2026-11-17 10:00:00", "verdict": "ENTER", "decision": "LOG-ONLY", "chosen_side": "CE"}]
+    d = DayData(day="20261117", paths={}, signals=sig, both_sides=[], events=[], trades=[], stats={})
+    name = "every ENTER scan opened, was refused, or met an open position"
+    old = {c.name: c for c in verify_day(d, target_pts=3, stop_pts=8, max_adds=3)}
+    new = {c.name: c for c in verify_day(d, target_pts=3, stop_pts=8, max_adds=3, entry_gate="live")}
+    assert old[name].status == "WARN" and new[name].status == "PASS"

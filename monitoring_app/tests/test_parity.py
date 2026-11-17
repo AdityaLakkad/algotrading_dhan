@@ -175,10 +175,11 @@ def _to_framework(v: MarketView) -> object:
     )
 
 
-def _compare(seed: int, make: object = None) -> None:
+def _compare(seed: int, make: object = None, cfg: dict | None = None) -> None:
     v = (make or _case)(seed)  # type: ignore[operator]
-    mine = scoring.evaluate(v, CFG)
-    ref = iof.run_signal(_to_framework(v), CFG)
+    c = CFG if cfg is None else cfg
+    mine = scoring.evaluate(v, c)
+    ref = iof.run_signal(_to_framework(v), c)
     ctx = f"seed={seed}"
     assert mine["verdict"] == ref["verdict"], ctx
     assert mine["live"] == ref["live"], ctx
@@ -226,7 +227,18 @@ def test_breakouts_reach_take() -> None:
     cards = [scoring.evaluate(_breakout_case(s), CFG) for s in range(2000)]
     assert sum(c["decision"] == "TAKE" for c in cards) > 50
     assert sum(bool(c.get("spread_rule_fired")) for c in cards) > 20
-    assert sum(bool(c.get("dominance_rule_fired")) for c in cards) > 0
+    # Shipped disabled since F-123: it must never fire on the shipped config...
+    assert not any(c.get("dominance_rule_fired") for c in cards)
+    # ...and its logic still matches the engine when switched on.
+    on = {**CFG, "dominance_rule": {**CFG["dominance_rule"], "enabled": True}}
+    assert sum(bool(scoring.evaluate(_breakout_case(s), on).get("dominance_rule_fired")) for s in range(2000)) > 0
+
+
+def test_parity_with_dominance_enabled() -> None:
+    """The disabled rule's mirror must not rot: parity on the breakout set with it on."""
+    on = {**CFG, "dominance_rule": {**CFG["dominance_rule"], "enabled": True}}
+    for seed in range(0, 2000, 4):
+        _compare(seed, _breakout_case, cfg=on)
 
 
 def test_verdicts_are_diverse() -> None:

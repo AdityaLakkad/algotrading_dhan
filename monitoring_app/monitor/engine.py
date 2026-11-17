@@ -483,6 +483,10 @@ class Engine:
 
     def _paper_config(self) -> PaperConfig:
         lad = self.cfg.get("ladder") or {}
+        # F-123 blocks: absent -> the pre-F-123 behaviour (PaperConfig defaults).
+        avg = lad.get("averaging") or {}
+        cs = lad.get("cs_window") or {}
+        guard = lad.get("feed_guard") or {}
         return PaperConfig(
             lots=self.s.paper_lots or int(lad.get("lots", 10)),
             lot_size=int(self.cfg["indices"][self.s.underlying]["lot_size"]),
@@ -492,6 +496,18 @@ class Engine:
             strike_selection=str(lad.get("strike_selection", "atm")),
             last_entry=self.s.paper_last_entry,
             eod_flat=self.s.paper_eod_flat,
+            entry_gate=str(lad.get("entry_gate", "enter")),
+            averaging=str(avg.get("mode", "always")),
+            avg_min_secs=float(avg.get("min_secs", 60.0)),
+            avg_tiers=tuple(avg.get("tiers", ("T1",))),
+            cs_min=None if cs.get("min") is None else int(cs["min"]),
+            cs_max=None if cs.get("max") is None else int(cs["max"]),
+            max_spot_age_s=None if guard.get("max_spot_age_s") is None else float(guard["max_spot_age_s"]),
+            refuse_input_gaps=bool(guard.get("refuse_input_gaps", False)),
+            max_frozen_scans=None if guard.get("max_frozen_scans") is None else int(guard["max_frozen_scans"]),
+            charges=None if not lad.get("charges") else {k: float(v) for k, v in lad["charges"].items()},
+            # Stated or absent -- never defaulted here; absent keeps PaperConfig's 0.0.
+            **({"slippage_pts": float(lad["slippage_pts"])} if "slippage_pts" in lad else {}),
         )
 
     async def _paper_loop(self) -> None:
@@ -538,6 +554,9 @@ class Engine:
             "last_closed_index_bar": last_close.isoformat() if last_close else None,
             "bar_race": None if last_close is None else last_close < slot,
             "inputs_missing": flatten(card, view, self.cfg)["inputs_missing"],
+            # F-122 / F-123: what the paper book's entry gate checks.
+            "input_gaps": scoring.input_gaps(view),
+            "spot_age_s": round(_time.monotonic() - self._spot[1], 1) if self._spot else None,
         }
         book.on_scan(slot, card, view.chain, self.step, timing)
 

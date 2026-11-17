@@ -1837,3 +1837,107 @@ The card carries `dominance_rule_fired`. Config-stamp change: **new cohort**.
    raising a sizing cap was not asked for.
 7. **Not added as a column** in the both-sides CSV (it would change the file
    schema mid-day); the reason text is in `reasons`.
+
+## F-122 — missing broker inputs scored as 0.0 make a side look "crushed" all day (2026-11-17)
+**Status:** ✅ **FIXED in the monitor's paper book (entry refused); scorer unchanged for parity**
+**Phase:** 3 / monitor
+
+**What happened.** `monitoring_app/monitor/engine.py` `_leg()` carries a broker
+field that never arrived as `0.0` (by design: the framework's `num_or_zero`
+does the same, and `tests/test_parity.py` relies on it). Scored, an ATM IV of
+0 is an IV change of −100% → `d1_iv_crush` hard skip → that side cannot win
+side selection, so every ENTER goes to the other side. A VIX of 0 likewise
+reads as a −100% VIX change.
+
+**Evidence (KD analysis 2026-11-15 §13, paper logs Oct 5 – Nov 13):** PE D1 = 0
+on 72/72 scans on 11 and 12 Nov (18 trades, all CE, while NIFTY fell 0.83% on
+11 Nov); CE D1 = 0 all day on 13 Nov; VIX change = −100% on 143 scans; the
+index price frozen all day on 20 Oct and 10 Nov.
+
+**Fix (no scoring change):** `scoring.input_gaps(view)` lists missing ATM leg
+fields (`ltp, prev_close, oi, oi_prev, iv, delta`; an IV reported as 0 counts),
+a missing baseline / `iv_base_*` / `vix_prev` / `y_close`, and VIX ≤ 0. The
+engine passes it to the paper book, which refuses an entry while any gap exists
+(`ladder.feed_guard.refuse_input_gaps`). Two feed guards sit beside it:
+the index price identical across consecutive scans (`max_frozen_scans`; the
+REST chain re-stamps a frozen price every 0.5 s, so age alone misses it) and
+the price age (`max_spot_age_s`).
+
+**Not done (OPEN):** the scorer itself still scores the fabricated 0, and the
+card is still logged as a normal scan. Making `evaluate` refuse would break
+parity with `strategies/iof/` — that needs the same refusal in the framework
+engine, which never sees a "missing" flag (normalize drops it). Operator call.
+Root cause on the Dhan side (why PE IV went missing for two full days) is unknown.
+
+## F-123 — paper book policy: live-only entries, conditional averaging, dominance rule off (operator, 2026-11-17)
+**Status:** ✅ **IMPLEMENTED (monitor paper book + config); operator-directed: "keep what makes the most practical positive impact"**
+**Phase:** 3 / monitor. **Config-stamp change: NEW COHORT from 2026-11-17.**
+
+**Evidence** — the monitor's own paper logs, 5 Oct – 13 Nov 2026 (30 days, 438
+trades), replayed event-by-event through the new `Ladder` code (the replay
+reproduces the logged gross of −Rs28,015 exactly). Net = after itemised charges
+(the `ladder.charges` schedule) and Rs0.25/side slippage:
+
+| policy | trades | net | Oct | Nov | worst trade | worst day |
+|---|---|---|---|---|---|---|
+| old book: every ENTER, always average | 438 | −4,38,175 | −2,38,999 | −1,99,175 | −23,469 | −86,606 |
+| every ENTER, conditional averaging | 438 | −1,91,380 | −1,27,373 | −64,007 | −23,361 | −33,873 |
+| live only, always average | 47 | −15,775 | −47,241 | +31,466 | −23,095 | −22,656 |
+| **live only + conditional averaging (shipped)** | 47 | **+24,519** | +2,681 | +21,837 | −5,925 | −5,693 |
+
+1. **`ladder.entry_gate: live`.** The book opened on every ENTER, including the
+   388 LOG-ONLY cards the strategy itself refused to make live. Those lost
+   ~Rs4L. Only TAKE cards (conviction gate or spread rule) now open. This is
+   the strategy's OWN rule, not a fitted filter — the least overfit change
+   available.
+2. **`ladder.averaging: conditional`** (KD analysis rule R5). At the first stop,
+   average — and then run all 3 adds — only if the entry tier is T1 and the
+   stop came > 60 s after the entry; otherwise close at the stop. Truncating at
+   1–2 adds was worse than either extreme (KD §3.1), so the decision is taken
+   once. Unknown tier or entry time → no add.
+3. **`dominance_rule.enabled: false`** (F-121 reversed). Its 7 trades lost
+   ~Rs12k net without averaging; it selects "weak opposite side" setups, which
+   KD §5.1 shows are the worst (opposite adj ≤ 5: 67% clean wins). The **spread
+   rule (F-114) is kept**: 19 solo trades, 84% clean, net ≥ 0 under either
+   averaging mode.
+4. **Confirmation score** (KD §4.1, eight flags) is computed by the monitor's
+   scorer on every scan and logged (`cs`, `cs_flags` in the signals CSV,
+   `entry_cs` per trade). **It gates nothing** (`cs_window` null): its flags
+   were chosen on the same Oct–Nov data. Not added to `strategies/iof/`.
+5. Per-trade file gains `charges_rupees`, `net_pnl_rupees`, `entry_tier`,
+   `entry_cs`, `first_stop_secs` (appended; a pre-F-123 day file's header is
+   upgraded in place). Gross `pnl_rupees` is unchanged.
+
+**What this does NOT show:** 47 trades on 18 days is a small sample; the
+averaging gain rests on a handful of ladders (4 R5-eligible among the live
+trades). The −Rs20.8k full-ladder loss is still possible on any T1-slow ladder
+and simply did not occur in-sample. Treat +Rs24.5k as "no longer clearly
+losing", not as a proven edge. Forward paper data on this stamp decides.
+
+**Decided rather than stated:** `max_frozen_scans: 1`, `max_spot_age_s: 30`,
+`slippage_pts: 0.25` — mine; change freely (new cohort).
+
+## F-124 — the deployed monitor runs a "dip rule" that is not in this repository (OPEN: operator)
+**Status:** ⚠️ **OPEN — code drift**
+
+Three entries in the Oct–Nov paper logs (28 Oct 11:50:15, 30 Oct 14:30:18,
+4 Nov 13:45:01) carry the note `dip rule: <leg> fell Rs5.xx ... over 300s;
+armed hh:mm`. All three opened on scans whose verdict was **SKIP with both
+sides hard-skipped** (`d1_iv_crush`, `d10_greeks_hostile`). No code in this
+repository (or `origin/*`, fetched 2026-11-17) implements a dip rule: the
+running monitor is newer than the repo. Consequences: (a) F-123 was built on
+the repo's `paper.py` — merging into the deployed code needs that code;
+(b) the dip rule bypasses hard skips, which no documented rule permits.
+**Asks:** push the deployed `monitoring_app/` to the repo; state whether the dip
+rule should respect hard skips and the F-123 entry gate.
+
+## F-125 — charge schedule for the net-P&L column (OPEN: operator to confirm rates)
+**Status:** ⚠️ **OPEN — values entered, not verified**
+
+`ladder.charges` uses: brokerage Rs20/order; STT 0.15% of sell premium (the
+KD analysis states 0.15% from 2026-04-01; the 2026-11-17 audit had assumed
+0.1%); NSE transaction charge 0.03503% of turnover; SEBI Rs10/crore; stamp
+0.003% of buy value; GST 18% on brokerage + exchange + SEBI. Each buy fill is
+one order and the exit one order — an exit above the freeze quantity would be
+split in practice and pay more brokerage. Confirm against the broker's contract
+note; a wrong rate only moves the net column, never a decision.

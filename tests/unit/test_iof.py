@@ -521,6 +521,7 @@ def test_the_rule_never_rescues_a_hard_skipped_leg() -> None:
 def _dominance_only(c: dict[str, Any], *, max_other: float = 7.0) -> dict[str, Any]:
     c = _bands_out_of_reach(c)
     c["spread_rule"]["enabled"] = False
+    c["dominance_rule"]["enabled"] = True  # shipped disabled since F-123; the logic is still tested
     c["dominance_rule"]["max_other_score"] = max_other
     return c
 
@@ -615,7 +616,7 @@ def test_the_shipped_config_carries_the_operators_numbers() -> None:
         "lots": 1,
     }
     assert c["dominance_rule"] == {
-        "enabled": True,
+        "enabled": False,  # F-123, operator 2026-11-17
         "min_side_score": 12.0,
         "max_other_score": 2.0,
         "lots": 10,
@@ -627,6 +628,20 @@ def test_the_shipped_config_carries_the_operators_numbers() -> None:
         "stop_rupees": 8.0,
         "max_adds": 3,
         "strike_selection": "atm",
+        # F-123 (2026-11-17): the monitor paper book's policy; read by monitoring_app only.
+        "entry_gate": "live",
+        "averaging": {"mode": "conditional", "min_secs": 60, "tiers": ["T1"]},
+        "cs_window": {"min": None, "max": None},
+        "feed_guard": {"refuse_input_gaps": True, "max_frozen_scans": 1, "max_spot_age_s": 30},
+        "charges": {
+            "brokerage_per_order": 20.0,
+            "stt_sell": 0.0015,
+            "exchange": 0.0003503,
+            "sebi": 0.000001,
+            "stamp_buy": 0.00003,
+            "gst": 0.18,
+        },
+        "slippage_pts": 0.25,
     }
 
 

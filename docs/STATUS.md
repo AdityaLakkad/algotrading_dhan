@@ -60,6 +60,14 @@ either — each names the boundaries that were decided rather than stated):
   trigger beside F-114. `strategy_params.iof.dominance_rule`; mirrored in the
   monitor's scorer. New cohort.
 
+* **F-122 / F-123 (2026-11-17) — the monitor's paper book.** New cohort. Entries
+  only on live (TAKE) cards; averaging only on T1 entries whose first stop is
+  > 60 s after entry; dominance rule (F-121) OFF, spread rule kept; entries
+  refused on missing inputs / frozen or stale index price; net-P&L column with
+  charges. Confirmation score logged, not gating. Oct–Nov replay: −Rs4.38L →
+  +Rs24.5k net. Open: F-124 (deployed monitor has an unrepo'd "dip rule"),
+  F-125 (confirm charge rates). Audit: `docs/AUDIT_2026-11-17.md`.
+
 * **F-118, the tick ladder (2026-09-29).** A *third* paper book: the F-115
   ladder's exact rule, but target/stop checked on every live WebSocket tick
   instead of the 5m close. A scoped, paper-only exception to I5

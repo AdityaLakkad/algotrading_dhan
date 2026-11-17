@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from monitor.analysis import DayData, cumulative, list_days, load_day, summarize, verify_day
-from monitor.config import Settings
+from monitor.config import Settings, load_params
 
 CE, PE, UP, DOWN, INK = "#16a34a", "#dc2626", "#16a34a", "#dc2626", "#64748b"
 LOG_BASE = Settings.from_env().paper_log_dir  # the monitor's own paper logs: logs/streamlit/<YYYYMMDD>/
@@ -278,8 +278,9 @@ def _verify_tab(d: DayData, s: Settings) -> None:
     st.caption("Cross-checks between the signal, both-sides, ladder and per-trade files, and against the ladder rule "
                f"(target +{s.paper_target_pts:g}, stop −{s.paper_stop_pts:g}, {s.paper_max_adds} averages, last entry "
                f"{s.paper_last_entry:%H:%M}). Days run under a different rule will fail the level checks — that is the point.")
+    gate = str((load_params(s).get("ladder") or {}).get("entry_gate", "enter"))
     checks = verify_day(d, target_pts=s.paper_target_pts, stop_pts=s.paper_stop_pts,
-                        max_adds=s.paper_max_adds, last_entry=s.paper_last_entry)
+                        max_adds=s.paper_max_adds, last_entry=s.paper_last_entry, entry_gate=gate)
     bad = sum(c.status == "FAIL" for c in checks)
     warn = sum(c.status == "WARN" for c in checks)
     (st.error if bad else st.warning if warn else st.success)(

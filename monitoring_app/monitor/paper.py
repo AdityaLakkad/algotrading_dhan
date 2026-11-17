@@ -19,14 +19,17 @@ earlier ticks: its row says `excursion_complete=0` rather than guess.
 The rule, as the operator stated it:
 
 * scan on the wall-clock 5-minute grid, **09:30:00 to 15:25:00** inclusive;
-* a scan whose verdict is **ENTER** (TAKE or LOG-ONLY, as the framework's
-  ladder) opens `lots` of the trade leg -- ATM offset by
+* a scan whose verdict is **ENTER** -- only TAKE (live) cards when
+  `ladder.entry_gate: live` (F-123), else TAKE or LOG-ONLY as the framework's
+  ladder -- and that clears the feed guards (F-122) opens `lots` of the trade leg -- ATM offset by
   `ladder.strike_selection` (atm: the strike nearest spot; otm_1: CE one step above ATM, PE one below), the
   same leg the framework's ladder buys. An unusable leg is REFUSED, never a
   quiet fallback to ATM;
 * **target = avg_entry + 3**, **stop = avg_entry - 8** (premium points);
 * a stop hit **averages down**: the same lot count is added at the stop, the
-  average is recomputed and both levels re-struck. At most 3 times;
+  average is recomputed and both levels re-struck. At most 3 times. With
+  `averaging: conditional` (F-123) the FIRST stop averages only for a T1 entry
+  whose stop came > 60 s after entry; otherwise it closes the position;
 * the **4th stop closes** the position; a target hit closes it;
 * one position at a time -- ENTER scans while one is open are ignored;
 * target / stop are checked on **every WebSocket tick** of the held leg (the
@@ -45,6 +48,7 @@ a flatten with no tick ever seen -> REFUSED, the position left unpriced.
 from __future__ import annotations
 
 import csv
+import io
 import json
 import threading
 from collections.abc import Callable
@@ -64,6 +68,7 @@ SIGNAL_COLUMNS = [
     *(f"d{i}" for i in range(1, 13)),
     "raw", "cluster_disc", "adj", "weighted_adj", "ce_adj", "pe_adj", "verdict",
     "anti_traps", "live", "lots", "decision", "reasons",
+    "cs", "cs_flags",  # F-123: confirmation score, shadow-logged on every scan
 ]
 
 _SIDE_COLS = ("raw", "cluster_disc", "adj", "hard_skips")
@@ -79,6 +84,8 @@ TRADE_COLUMNS = [
     "trade_no", "entry_ts", "exit_ts", "side", "strike", "total_lots", "adds", "avg_entry",
     "exit_event", "exit_price", "pnl_rupees", "max_upside_rupees", "max_drawdown_rupees",
     "excursion_complete",
+    # F-123: appended (readers key by name). Blank when no charge schedule is set.
+    "charges_rupees", "net_pnl_rupees", "entry_tier", "entry_cs", "first_stop_secs",
 ]
 
 CLOSING = ("TARGET", "STOP", "EOD")
@@ -103,6 +110,35 @@ class PaperConfig:
     every_min: int = 5
     last_entry: dtime = dtime(15, 15)  # scans after this still log, never open
     eod_flat: dtime = dtime(15, 25)
+    # -- F-123 (2026-11-17). Defaults reproduce the pre-F-123 book exactly; the
+    #    operator's chosen values live in strategy_params.iof.ladder (stamped).
+    # Which ENTER cards open a position: "enter" = any ENTER (TAKE or LOG-ONLY),
+    # "live" = only cards the conviction gate / spread rule made live (TAKE).
+    entry_gate: str = "enter"
+    # At the FIRST stop: "always" = average down (the original ladder),
+    # "never" = close at the stop, "conditional" = average only when the
+    # entry tier is in `avg_tiers` AND the first stop came more than
+    # `avg_min_secs` after the entry; otherwise close. Decided once: a ladder
+    # that starts averaging runs all `max_adds` (1-2 add truncation lost most).
+    averaging: str = "always"
+    avg_min_secs: float = 60.0
+    avg_tiers: tuple[str, ...] = ("T1",)
+    # Optional confirmation-score window (shadow-logged on every scan either way).
+    cs_min: int | None = None
+    cs_max: int | None = None
+    # Refuse a new entry when the index price is older than this (seconds) --
+    # the dead-feed days of 20 Oct / 10 Nov traded on a frozen spot. None = off.
+    max_spot_age_s: float | None = None
+    # F-122: refuse an entry when the engine reports missing scoring inputs.
+    refuse_input_gaps: bool = False
+    # Refuse when the index price is identical (to the paisa) across this many
+    # consecutive scans: NIFTY does not sit still for 5 minutes in market hours.
+    # The REST chain keeps re-stamping a frozen price, so age alone misses it.
+    max_frozen_scans: int | None = None
+    # Charges for the net P&L column (F-125: rates to be confirmed by operator).
+    # Rupees per order / fractions of premium turnover. None = net not computed.
+    charges: dict[str, float] | None = None
+    slippage_pts: float = 0.0  # per side, per fill, for the net column only
 
 
 def scan_times(cfg: PaperConfig) -> list[dtime]:
@@ -140,6 +176,31 @@ def trade_strike(atm: float, step: float, side: str, selection: str) -> float | 
 # ---------------------------------------------------------------------------
 
 
+CHARGE_KEYS = ("brokerage_per_order", "stt_sell", "exchange", "sebi", "stamp_buy", "gst")
+
+
+def net_pnl(cfg: PaperConfig, fills: list[tuple[float, int]], exit_price: float,
+            total_lots: int) -> tuple[float, float] | None:
+    """(charges, net P&L) in rupees for one closed position, or None when no
+    charge schedule is configured. Pure. Each buy fill is one order, the exit
+    one order; every fill pays `slippage_pts` against us. The gross
+    `pnl_rupees` column is unchanged -- this is an additional, honest column."""
+    ch = cfg.charges
+    if not ch or not fills:
+        return None
+    missing = [k for k in CHARGE_KEYS if k not in ch]
+    if missing:
+        raise ValueError(f"charges missing {missing}")
+    slip, size = cfg.slippage_pts, cfg.lot_size
+    buy = sum((p + slip) * lots * size for p, lots in fills)
+    sell = (exit_price - slip) * total_lots * size
+    turnover = buy + sell
+    brk = ch["brokerage_per_order"] * (len(fills) + 1)
+    exch, sebi = ch["exchange"] * turnover, ch["sebi"] * turnover
+    charges = brk + ch["stt_sell"] * sell + exch + sebi + ch["stamp_buy"] * buy + ch["gst"] * (brk + exch + sebi)
+    return round(charges, 2), round(sell - buy - charges, 2)
+
+
 @dataclass(frozen=True, slots=True)
 class LadderEvent:
     ts: datetime
@@ -169,11 +230,14 @@ class Ladder:
         self.avg_entry: float | None = None
         self.adds_used = 0
         self.opened_at: datetime | None = None
+        self.tier: str | None = None
+        self.fills: list[tuple[float, int]] = []  # (price, lots) of every buy, for charges
         self._cost = 0.0
         self.max_up = 0.0
         self.max_dd = 0.0
         self.excursion_complete = True
         self.last_closed: tuple[float, float, bool] | None = None  # (max_up, max_dd, complete) of the last close
+        self.last_net: tuple[float, float] | None = None  # (charges, net P&L) of the last close
 
     def is_open(self) -> bool:
         return self.total_lots > 0
@@ -186,7 +250,8 @@ class Ladder:
     def stop(self) -> float | None:
         return None if self.avg_entry is None else round(self.avg_entry - self.cfg.stop_pts, 2)
 
-    def open(self, ts: datetime, side: str, strike: float, sid: str, entry: float) -> LadderEvent:
+    def open(self, ts: datetime, side: str, strike: float, sid: str, entry: float,
+             tier: str | None = None) -> LadderEvent:
         if self.is_open():
             raise RuntimeError("ladder already open -- one position at a time")
         self.side, self.strike, self.security_id = side, strike, sid
@@ -195,17 +260,23 @@ class Ladder:
         self.avg_entry = round(entry, 2)
         self.adds_used = 0
         self.opened_at = ts
+        self.tier = tier
+        self.fills = [(entry, self.cfg.lots)]
         self.max_up = self.max_dd = 0.0
         self.excursion_complete = True
         return self._event(ts, "ENTRY", entry, self.cfg.lots)
 
     def restore(self, side: str, strike: float, sid: str, total_lots: int, avg: float,
-                adds_used: int, opened_at: datetime) -> None:
-        """Re-open a position recorded in today's ladder log (app restart)."""
+                adds_used: int, opened_at: datetime, tier: str | None = None,
+                fills: list[tuple[float, int]] | None = None) -> None:
+        """Re-open a position recorded in today's ladder log (app restart).
+        `opened_at` must be the ENTRY time: the averaging rule measures from it."""
         self.side, self.strike, self.security_id = side, strike, sid
         self.total_lots, self.avg_entry, self.adds_used = total_lots, avg, adds_used
         self._cost = avg * total_lots
         self.opened_at = opened_at
+        self.tier = tier
+        self.fills = list(fills) if fills else [(avg, total_lots)]
         self.max_up = self.max_dd = 0.0
         self.excursion_complete = False  # ticks before the restart are gone
 
@@ -222,11 +293,34 @@ class Ladder:
             return self._close(ts, target, "TARGET", seen)
         if price <= stop:
             self._mark(stop)
+            if self.adds_used == 0:
+                ok, why = self.may_average(ts)
+                if not ok:
+                    return self._close(ts, stop, "STOP", f"stop #1 -- averaging not allowed ({why}); {seen}")
             if self.adds_used < self.cfg.max_adds:
                 return self._add(ts, stop, seen)
             return self._close(ts, stop, "STOP", f"stop #{self.cfg.max_adds + 1} -- ladder exhausted; {seen}")
         self._mark(price)
         return None
+
+    def may_average(self, ts: datetime) -> tuple[bool, str]:
+        """The averaging decision, taken once at the first stop (F-123).
+        Unknown inputs (tier / entry time lost) refuse: no evidence, no add."""
+        mode = self.cfg.averaging
+        if mode == "always":
+            return True, "always"
+        if mode == "never" or self.cfg.max_adds <= 0:
+            return False, "averaging off"
+        if mode != "conditional":
+            raise ValueError(f"unknown averaging mode {mode!r}")
+        if self.tier not in self.cfg.avg_tiers:
+            return False, f"tier {self.tier or 'unknown'} not in {'/'.join(self.cfg.avg_tiers)}"
+        if self.opened_at is None:
+            return False, "entry time unknown"
+        secs = (ts - self.opened_at).total_seconds()
+        if secs <= self.cfg.avg_min_secs:
+            return False, f"first stop {secs:.0f}s after entry <= {self.cfg.avg_min_secs:g}s"
+        return True, f"{self.tier}, first stop {secs:.0f}s after entry"
 
     def flatten(self, ts: datetime, price: float, note: str) -> LadderEvent | None:
         if not self.is_open():
@@ -247,6 +341,7 @@ class Ladder:
 
     def _add(self, ts: datetime, price: float, seen: str) -> LadderEvent:
         self._cost += price * self.cfg.lots
+        self.fills.append((price, self.cfg.lots))
         self.total_lots += self.cfg.lots
         self.avg_entry = round(self._cost / self.total_lots, 2)
         self.adds_used += 1
@@ -257,10 +352,11 @@ class Ladder:
         assert self.avg_entry is not None
         pnl = round((price - self.avg_entry) * self.total_lots * self.cfg.lot_size, 2)
         self.last_closed = (round(self.max_up, 2), round(self.max_dd, 2), self.excursion_complete)
+        self.last_net = net_pnl(self.cfg, self.fills, price, self.total_lots)
         ev = LadderEvent(ts, event, self.side, self.strike, round(price, 2), self.total_lots, 0,
                          self.avg_entry, self.target, self.stop, self.adds_used, pnl, note)
         self.total_lots, self.avg_entry, self._cost, self.adds_used = 0, None, 0.0, 0
-        self.opened_at, self.security_id = None, ""
+        self.opened_at, self.security_id, self.tier, self.fills = None, "", None, []
         return ev
 
     def _event(self, ts: datetime, event: str, price: float, lots: int, note: str = "") -> LadderEvent:
@@ -370,6 +466,7 @@ def signal_row(ts: datetime, card: dict[str, Any]) -> list[Any]:
         _num(ce.adj) if ce else "", _num(pe.adj) if pe else "",
         card.get("verdict"), _traps(card), int(bool(card.get("live"))), _blank(card.get("lots")),
         card.get("decision"), " | ".join(card.get("reasons") or []),
+        _blank(card.get("cs")), "+".join(card.get("cs_flags") or []),
     ]
 
 
@@ -407,6 +504,8 @@ class CsvLog:
     def __init__(self, path: Path, columns: list[str]) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         fresh = not path.exists() or path.stat().st_size == 0
+        if not fresh:
+            _upgrade_header(path, columns)
         self.path = path
         self._fh = path.open("a", newline="", encoding="utf-8")
         self._w = csv.writer(self._fh)
@@ -420,6 +519,28 @@ class CsvLog:
 
     def close(self) -> None:
         self._fh.close()
+
+
+def _upgrade_header(path: Path, columns: list[str]) -> None:
+    """A day file started before F-123 APPENDED columns gets the longer header,
+    so rows from both versions read under one header (older rows: blanks).
+    Only the exact pre-F-123 headers are upgraded; anything else is left as it is."""
+    legacy = _LEGACY_HEADERS.get(tuple(columns))
+    if legacy is None:
+        return
+    text = path.read_text(encoding="utf-8")
+    first, _, rest = text.partition("\n")
+    if [c.strip() for c in next(csv.reader([first]), [])] != list(legacy):
+        return
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerow(columns)
+    path.write_text(buf.getvalue() + rest, encoding="utf-8")
+
+
+_LEGACY_HEADERS: dict[tuple[str, ...], tuple[str, ...]] = {
+    tuple(SIGNAL_COLUMNS): tuple(SIGNAL_COLUMNS[:-2]),
+    tuple(TRADE_COLUMNS): tuple(TRADE_COLUMNS[:-5]),
+}
 
 
 class RunLog:
@@ -485,6 +606,9 @@ class PaperBook:
         self.last_price_at: datetime | None = None
         self.flattened = False
         self._feed_up: bool | None = None
+        self._entry_cs: int | None = None
+        self._last_spot: float | None = None
+        self._frozen = 0  # consecutive scans with an identical index price
         self._restore()
         self.run.write("paper session start", day=str(day), config=_cfg_json(cfg),
                        restored_open=self.ladder.is_open(), logs={k: str(p) for k, p in self.paths.items()})
@@ -500,8 +624,22 @@ class PaperBook:
                     for e in reversed(self.events) if e.get("event") == "ENTRY" and "sid=" in e.get("note", "")), "")
         if t.avg_entry is None or t.strike is None or not sid:
             return
-        opened = datetime.fromisoformat(self.events[-1]["ts_ist"]).replace(tzinfo=self._now().tzinfo)
-        self.ladder.restore(t.side, t.strike, sid, t.total_lots, t.avg_entry, t.adds, opened)
+        # Everything from the last ENTRY on belongs to the open position.
+        last_entry = max(i for i, e in enumerate(self.events) if e.get("event") == "ENTRY")
+        mine = self.events[last_entry:]
+        tz = self._now().tzinfo
+        # Entry time for `opened`: the averaging rule measures the first stop from it.
+        opened = datetime.fromisoformat(mine[0]["ts_ist"]).replace(tzinfo=tz)
+        note = mine[0].get("note", "")
+        tier = note.split("tier=", 1)[1].split()[0] if "tier=" in note else None
+        cs = note.split("cs=", 1)[1].split()[0] if "cs=" in note else None
+        self._entry_cs = None if cs in (None, "None") else int(cs)
+        legs = [(_f(e.get("price")), _f(e.get("lots"))) for e in mine if e.get("event") in OPENING]
+        # An unreadable fill is not priced at 0: fall back to the logged average
+        # (cost basis exact; only the per-order brokerage count is lost).
+        fills = None if any(p is None or n is None for p, n in legs) else [(p, int(n)) for p, n in legs]  # type: ignore[arg-type]
+        self.ladder.restore(t.side, t.strike, sid, t.total_lots, t.avg_entry, t.adds, opened,
+                            tier=None if tier in (None, "None") else tier, fills=fills)
         self.run.write("paper position restored from ladder log", side=t.side, strike=t.strike,
                        total_lots=t.total_lots, avg_entry=t.avg_entry, adds_used=t.adds)
 
@@ -522,8 +660,17 @@ class PaperBook:
             self._signals.write(signal_row(slot, card))
             self._both.write(both_sides_row(slot, card, (strike, ltp) if verdict == "ENTER" else (None, None)))
 
+            spot = card.get("spot")
+            if spot is not None and spot == self._last_spot:
+                self._frozen += 1
+            else:
+                self._frozen = 0  # a counter reset, not a coerced value
+            self._last_spot = spot
+            gate = self._gate(card, timing)
             if verdict != "ENTER":
                 action = "no entry"
+            elif gate:
+                action = f"ENTER not taken -- {gate}"
             elif self.ladder.is_open():
                 action = "ENTER ignored -- position open"
             elif self.flattened:
@@ -539,8 +686,10 @@ class PaperBook:
             elif self._feed_up is False:
                 action = self._emit(refusal(slot, side, strike, "tick feed down -- cannot watch the stop"))
             else:
-                ev = self.ladder.open(self._now(), side, strike, leg.security_id, ltp)
-                ev = _note(ev, f"{card.get('decision')} adj={_adj(card)} sid={leg.security_id}")
+                ev = self.ladder.open(self._now(), side, strike, leg.security_id, ltp, tier=card.get("tier"))
+                ev = _note(ev, f"{card.get('decision')} adj={_adj(card)} tier={card.get('tier')} "
+                               f"cs={card.get('cs')} sid={leg.security_id}")
+                self._entry_cs = card.get("cs")
                 action = self._emit(ev)
                 self.last_price, self.last_price_at = ltp, ev.ts
             rec = {
@@ -548,12 +697,38 @@ class PaperBook:
                 "chosen": side, "tier": card.get("tier"),
                 "ce_adj": _side_adj(card, "CE"), "pe_adj": _side_adj(card, "PE"),
                 "spread": card.get("spread"), "spot": card.get("spot"), "atm": card.get("atm"),
-                "trade_strike": strike, "trade_ltp": ltp, "action": action,
+                "trade_strike": strike, "trade_ltp": ltp, "action": action, "cs": card.get("cs"),
                 "reasons": " | ".join(card.get("reasons") or []),
             }
             self.scans.append(rec)
             self.run.write("scan", **rec, **(timing or {}))
             return action
+
+    def _gate(self, card: dict[str, Any], timing: dict[str, Any] | None) -> str:
+        """Why an ENTER card must not open (F-123), or "" when it may."""
+        cfg = self.cfg
+        if cfg.entry_gate == "live" and not card.get("live"):
+            return f"{card.get('decision') or 'not live'} (entry gate: live only)"
+        if cfg.entry_gate not in ("live", "enter"):
+            raise ValueError(f"unknown entry_gate {cfg.entry_gate!r}")
+        if cfg.cs_min is not None or cfg.cs_max is not None:
+            cs = card.get("cs")
+            lo = cfg.cs_min if cfg.cs_min is not None else -1
+            hi = cfg.cs_max if cfg.cs_max is not None else 99
+            if cs is None or not lo <= cs <= hi:
+                return f"confirmation score {cs} outside {lo}-{hi}"
+        if cfg.max_frozen_scans is not None and self._frozen >= cfg.max_frozen_scans:
+            return f"index price unchanged for {self._frozen} scans ({self._last_spot}) -- feed frozen"
+        gaps = (timing or {}).get("input_gaps")
+        if cfg.refuse_input_gaps and gaps:
+            return f"scoring inputs missing: {', '.join(gaps)}"
+        if cfg.max_spot_age_s is not None:
+            age = (timing or {}).get("spot_age_s")
+            if age is None:
+                return "index price age unknown -- feed state cannot be confirmed"
+            if age > cfg.max_spot_age_s:
+                return f"index price {age:.0f}s old > {cfg.max_spot_age_s:g}s -- feed stale"
+        return ""
 
     def on_tick(self, security_id: str, ts: datetime, price: float) -> LadderEvent | None:
         with self._lock:
@@ -646,9 +821,18 @@ class PaperBook:
 
     def _write_trade_stats(self, ev: LadderEvent, max_up: float, max_dd: float, complete: bool) -> None:
         t = trades_from_events(self.events)[-1]
+        net = self.ladder.last_net
+        mine = self.events[max(i for i, e in enumerate(self.events) if e.get("event") == "ENTRY"):]
+        entry_note = mine[0].get("note", "")
+        tier = entry_note.split("tier=", 1)[1].split()[0] if "tier=" in entry_note else ""
+        stop1 = next((e for e in mine[1:] if e.get("event") in ("ADD", "STOP")), None)
+        secs = "" if stop1 is None else int((datetime.fromisoformat(stop1["ts_ist"])
+                                             - datetime.fromisoformat(mine[0]["ts_ist"])).total_seconds())
         row = [t.no, t.entry_ts, f"{ev.ts:%Y-%m-%d %H:%M:%S}", t.side, "" if t.strike is None else int(t.strike),
                ev.lots, ev.adds_used, _blank(ev.avg_entry), ev.event, _blank(ev.price), _blank(ev.pnl_rupees),
-               max_up, max_dd, int(complete)]
+               max_up, max_dd, int(complete),
+               "" if net is None else net[0], "" if net is None else net[1],
+               "" if tier == "None" else tier, _blank(self._entry_cs), secs]
         self._trades_csv.write(row)
         self.trade_stats.append(dict(zip(TRADE_COLUMNS, row, strict=True)))
         self.run.write("trade closed", trade_no=t.no, pnl_rupees=ev.pnl_rupees, max_upside_rupees=max_up,

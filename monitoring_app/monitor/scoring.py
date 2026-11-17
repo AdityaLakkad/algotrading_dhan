@@ -528,6 +528,37 @@ def event_gate(v: MarketView, cfg: Cfg) -> tuple[list[str], bool, bool]:
     return fatal, near, sit
 
 
+REQUIRED_LEG_FIELDS = ("ltp", "prev_close", "oi", "oi_prev", "iv", "delta")
+
+
+def input_gaps(v: MarketView) -> list[str]:
+    """F-122: scoring inputs that never arrived. NOT part of `evaluate` -- the
+    scorer keeps the engine's 0.0 coercion so the parity test stays exact --
+    but a card scored on them is a fabrication: an ATM IV of 0 reads as a
+    -100% IV change, a false `d1_iv_crush` that kills that side all day and
+    forces every trade onto the other (11-12 Nov 2026), and a VIX of 0 reads
+    as -100% VIX change. The paper book refuses to open on any gap."""
+    gaps: list[str] = []
+    row = v.chain.get(v.atm, {})
+    for side in ("CE", "PE"):
+        leg = row.get(side)
+        if leg is None:
+            gaps.append(f"atm_{side.lower()}")
+            continue
+        gone = [f for f in REQUIRED_LEG_FIELDS if f in leg.missing]
+        if "iv" not in gone and leg.iv <= 0:  # sent as 0: an ATM option has no zero IV
+            gone.append("iv")
+        gaps += [f"{side.lower()}_{f}" for f in gone]
+    bl = v.baseline
+    if bl is None:
+        gaps.append("baseline")
+    else:
+        gaps += [k for k in ("iv_base_ce", "iv_base_pe", "vix_prev", "y_close") if getattr(bl, k, None) is None]
+    if v.vix <= 0:
+        gaps.append("vix")
+    return gaps
+
+
 def data_quality(v: MarketView, event_near: bool, pcr: float, cfg: Cfg) -> tuple[list[str], list[str]]:
     dq = cfg["dq"]
     fatal: list[str] = []
@@ -732,6 +763,30 @@ def native_targets(entry: float, straddle: float, gain_pct: float, v: MarketView
     }
 
 
+CS_MORNING = (time(10, 0), time(11, 30))
+
+
+def confirmation_score(chosen: SideResult, other: SideResult, at2: bool, now: time) -> tuple[int, list[str]]:
+    """F-123 confirmation score (KD analysis 2026-11-15, section 4.1): one point
+    per flag. SHADOW ONLY -- it decides nothing unless the paper book's
+    cs window is configured. NOT part of iof_v2 and not in the framework
+    engine, so it is outside the parity test by design.
+    The eight flags were chosen on Oct-Nov 2026 data (in-sample); they are
+    logged on every scan so their value can be measured forward."""
+    flags = {
+        "opp_d7_ge1": other.scores["d7"] >= 1,
+        "opp_adj_gt5": other.adj > 5,
+        "d9_ge1": chosen.scores["d9"] >= 1,
+        "no_at2": not at2,
+        "not_1000_1130": not (CS_MORNING[0] <= now < CS_MORNING[1]),
+        "d10_eq2": chosen.scores["d10"] == 2,
+        "d7_le0": chosen.scores["d7"] <= 0,
+        "spread_le10": abs(chosen.adj - other.adj) <= 10,
+    }
+    on = [k for k, hit in flags.items() if hit]
+    return len(on), on
+
+
 def human_decision(verdict: str, live: bool, sit_out: bool) -> str:
     if sit_out:
         return "SIT-OUT"
@@ -835,6 +890,8 @@ def decide(v: MarketView, market: dict[str, Any], gates: tuple[list[str], list[s
     )
     at7, at7_pct = premium_dislocation(v.leg_bars.get(chosen.side, ()), v.index_bars, chosen.leg.delta, cfg)
     card["at"] = {"AT1": chosen.at1, "AT2": at2, "AT3": at3, "AT4": at4, "AT6": at6, "AT7": at7}
+    card["cs"], card["cs_flags"] = confirmation_score(chosen, sides["PE" if chosen.side == "CE" else "CE"],
+                                                      at2, v.now.time())
     card["at7_dislocation_pct"] = at7_pct
     forced = chosen.at1 or at2 or at3 or at6 or at7
     for name, hit in (

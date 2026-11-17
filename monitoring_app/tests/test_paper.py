@@ -279,3 +279,157 @@ def test_no_entry_after_1515_but_scan_still_logged(tmp_path: Path) -> None:
     assert book.snapshot()["position"] is None and len(rows(book.paths["signals"])) == 1
     last_ok = T0.replace(hour=15, minute=15)
     assert book.on_scan(last_ok, card("ENTER"), chain(), 50.0) == "ENTRY"
+
+
+# -- F-123: conditional averaging, entry gate, feed guards, net P&L ----------
+
+from dataclasses import replace  # noqa: E402
+
+from monitor.paper import TRADE_COLUMNS, net_pnl  # noqa: E402
+
+COND = replace(ATM_CFG, stop_pts=8.0, averaging="conditional", avg_min_secs=60.0, avg_tiers=("T1",))
+
+
+def test_conditional_t1_slow_first_stop_averages_then_runs_the_full_ladder() -> None:
+    lad = Ladder(COND)
+    lad.open(T0, "CE", 25000, "1", 100.0, tier="T1")
+    ev = lad.on_price(at(61), 92.0)
+    assert ev.event == "ADD" and lad.adds_used == 1
+    # decided once: later adds are not re-checked (no 1-2 add truncation)
+    assert lad.on_price(at(62), lad.stop).event == "ADD"
+    assert lad.on_price(at(63), lad.stop).event == "ADD" and lad.adds_used == 3
+
+
+def test_conditional_fast_first_stop_closes_instead_of_averaging() -> None:
+    lad = Ladder(COND)
+    lad.open(T0, "CE", 25000, "1", 100.0, tier="T1")
+    ev = lad.on_price(at(60), 92.0)  # exactly 60 s: not MORE than 60
+    assert ev.event == "STOP" and ev.price == 92.0 and ev.lots == 10 and not lad.is_open()
+    assert "averaging not allowed" in ev.note and "60s" in ev.note
+    assert ev.pnl_rupees == pytest.approx(-8.0 * 10 * 65)
+
+
+def test_conditional_t2_never_averages() -> None:
+    lad = Ladder(COND)
+    lad.open(T0, "PE", 25000, "1", 100.0, tier="T2")
+    ev = lad.on_price(at(600), 91.0)
+    assert ev.event == "STOP" and "tier T2" in ev.note
+
+
+def test_conditional_unknown_tier_refuses_to_average() -> None:
+    lad = Ladder(COND)
+    lad.open(T0, "PE", 25000, "1", 100.0)  # tier not supplied
+    assert lad.on_price(at(600), 91.0).event == "STOP"
+
+
+def test_averaging_never_and_always() -> None:
+    never = Ladder(replace(COND, averaging="never"))
+    never.open(T0, "CE", 25000, "1", 100.0, tier="T1")
+    assert never.on_price(at(600), 91.0).event == "STOP"
+    always = Ladder(replace(COND, averaging="always"))
+    always.open(T0, "CE", 25000, "1", 100.0, tier="T2")
+    assert always.on_price(at(1), 91.0).event == "ADD"
+
+
+def test_unknown_averaging_mode_is_refused_loudly() -> None:
+    lad = Ladder(replace(COND, averaging="sometimes"))
+    lad.open(T0, "CE", 25000, "1", 100.0, tier="T1")
+    with pytest.raises(ValueError):
+        lad.on_price(at(100), 91.0)
+
+
+def live_card(decision: str = "TAKE", **kw: Any) -> dict[str, Any]:
+    c = card("ENTER", decision=decision)
+    c["live"] = decision == "TAKE"
+    c.update(kw)
+    return c
+
+
+def test_live_gate_skips_log_only_and_opens_take(tmp_path: Path) -> None:
+    book = PaperBook(replace(CFG, entry_gate="live"), tmp_path, T0.date(), now=Clock())
+    act = book.on_scan(T0, live_card("LOG-ONLY"), chain(), 50.0)
+    assert act.startswith("ENTER not taken -- LOG-ONLY") and book.snapshot()["position"] is None
+    assert rows(book.paths["ladder"]) == []  # a gated card writes no ladder row
+    assert book.on_scan(at(300), live_card("TAKE"), chain(), 50.0) == "ENTRY"
+
+
+def test_cs_window_gate(tmp_path: Path) -> None:
+    book = PaperBook(replace(CFG, cs_min=5, cs_max=7), tmp_path, T0.date(), now=Clock())
+    assert "confirmation score 8 outside 5-7" in book.on_scan(T0, live_card(cs=8), chain(), 50.0)
+    assert "confirmation score None" in book.on_scan(at(300), live_card(), chain(), 50.0)
+    assert book.on_scan(at(600), live_card(cs=6), chain(), 50.0) == "ENTRY"
+
+
+def test_input_gaps_refuse_entry(tmp_path: Path) -> None:
+    book = PaperBook(replace(CFG, refuse_input_gaps=True), tmp_path, T0.date(), now=Clock())
+    act = book.on_scan(T0, live_card(), chain(), 50.0, {"input_gaps": ["pe_iv", "vix"]})
+    assert act == "ENTER not taken -- scoring inputs missing: pe_iv, vix"
+    assert book.on_scan(at(300), live_card(spot=25011.0), chain(), 50.0, {"input_gaps": []}) == "ENTRY"
+
+
+def test_frozen_index_price_refuses_entry(tmp_path: Path) -> None:
+    book = PaperBook(replace(CFG, max_frozen_scans=1), tmp_path, T0.date(), now=Clock())
+    assert book.on_scan(T0, card("SKIP", decision="SKIP"), chain(), 50.0) == "no entry"  # spot 25010
+    act = book.on_scan(at(300), live_card(), chain(), 50.0)  # spot 25010 again
+    assert "unchanged for 1 scans" in act and "feed frozen" in act
+    assert book.on_scan(at(600), live_card(spot=25012.5), chain(), 50.0) == "ENTRY"
+
+
+def test_stale_spot_refuses_entry_and_unknown_age_refuses_too(tmp_path: Path) -> None:
+    book = PaperBook(replace(CFG, max_spot_age_s=30.0), tmp_path, T0.date(), now=Clock())
+    assert "feed stale" in book.on_scan(T0, live_card(), chain(), 50.0, {"spot_age_s": 45.0})
+    assert "age unknown" in book.on_scan(at(300), live_card(spot=1.0), chain(), 50.0, {})
+    assert book.on_scan(at(600), live_card(spot=2.0), chain(), 50.0, {"spot_age_s": 0.4}) == "ENTRY"
+
+
+def test_restore_keeps_tier_and_entry_time_for_the_averaging_rule(tmp_path: Path) -> None:
+    cfg = replace(CFG, averaging="conditional", avg_min_secs=60.0)
+    clock = Clock()
+    book = PaperBook(cfg, tmp_path, T0.date(), now=clock)
+    book.on_scan(T0, live_card(cs=6), chain(), 50.0)  # tier T1 (card helper)
+    book.close()
+    clock.t = at(30)
+    again = PaperBook(cfg, tmp_path, T0.date(), now=clock)
+    assert again.ladder.tier == "T1" and again.ladder.opened_at == T0
+    ev = again.on_tick("555", at(90), 70.0)  # 90 s after the ENTRY, not after the restart
+    assert ev.event == "ADD"
+
+
+def test_net_pnl_itemised() -> None:
+    ch = {"brokerage_per_order": 20.0, "stt_sell": 0.0015, "exchange": 0.0003503,
+          "sebi": 0.000001, "stamp_buy": 0.00003, "gst": 0.18}
+    cfg = replace(DEFAULT, charges=ch, slippage_pts=0.25)
+    charges, net = net_pnl(cfg, [(150.0, 10)], 153.0, 10)
+    buy, sell = 150.25 * 650, 152.75 * 650
+    brk, exch, sebi = 40.0, 0.0003503 * (buy + sell), 0.000001 * (buy + sell)
+    want = brk + 0.0015 * sell + exch + sebi + 0.00003 * buy + 0.18 * (brk + exch + sebi)
+    assert charges == pytest.approx(want, abs=0.01)
+    assert net == pytest.approx(sell - buy - want, abs=0.01)
+    assert net_pnl(DEFAULT, [(150.0, 10)], 153.0, 10) is None  # no schedule -> no number
+    with pytest.raises(ValueError):
+        net_pnl(replace(DEFAULT, charges={"gst": 0.18}), [(150.0, 10)], 153.0, 10)
+
+
+def test_trade_row_carries_net_tier_cs_and_first_stop_secs(tmp_path: Path) -> None:
+    ch = {"brokerage_per_order": 20.0, "stt_sell": 0.0015, "exchange": 0.0003503,
+          "sebi": 0.000001, "stamp_buy": 0.00003, "gst": 0.18}
+    clock = Clock()
+    book = PaperBook(replace(CFG, charges=ch), tmp_path, T0.date(), now=clock)
+    book.on_scan(T0, live_card(cs=6), chain(), 50.0)
+    book.on_tick("555", at(75), 70.0)  # ADD 75 s after entry
+    book.on_tick("555", at(80), 78.0)  # TARGET off avg 75
+    (row,) = rows(book.paths["trades"])
+    assert list(row) == TRADE_COLUMNS
+    assert row["entry_tier"] == "T1" and row["entry_cs"] == "6" and row["first_stop_secs"] == "75"
+    assert float(row["net_pnl_rupees"]) < float(row["pnl_rupees"]) and float(row["charges_rupees"]) > 0
+
+
+def test_pre_f123_signal_file_header_is_upgraded_in_place(tmp_path: Path) -> None:
+    day_dir = tmp_path / f"{T0:%Y%m%d}"
+    day_dir.mkdir()
+    old = day_dir / f"iof_signals_{T0:%Y%m%d}.csv"
+    old.write_text(",".join(SIGNAL_COLUMNS[:-2]) + "\n" + ",".join(["x"] * (len(SIGNAL_COLUMNS) - 2)) + "\n")
+    book = PaperBook(CFG, tmp_path, T0.date(), now=Clock())
+    book.on_scan(T0, live_card(cs=5), chain(), 50.0)
+    got = rows(old)
+    assert list(got[0]) == SIGNAL_COLUMNS and got[0]["cs"] is None and got[1]["cs"] == "5"

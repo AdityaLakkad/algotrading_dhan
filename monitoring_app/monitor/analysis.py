@@ -205,7 +205,8 @@ def _slot(s: str) -> str:
 
 
 def verify_day(d: DayData, *, target_pts: float, stop_pts: float, max_adds: int,
-               last_entry: dtime = dtime(15, 15), tol: float = 0.011) -> list[Check]:
+               last_entry: dtime = dtime(15, 15), tol: float = 0.011,
+               entry_gate: str = "enter") -> list[Check]:
     """Cross-check the logs against each other and against the ladder rule.
     The rule's parameters come from the caller (the monitor's settings)."""
     out: list[Check] = []
@@ -256,6 +257,8 @@ def verify_day(d: DayData, *, target_pts: float, stop_pts: float, max_adds: int,
     for r in d.signals:
         if r.get("verdict") != "ENTER":
             continue
+        if entry_gate == "live" and r.get("decision") != "TAKE":
+            continue  # F-123: the live-only gate does not open LOG-ONLY cards by design
         t = _ts(r["ts_ist"])
         if t.time() > last_entry or _slot(r["ts_ist"]) in handled or any(s < t <= e for s, e in spans):
             continue

@@ -254,8 +254,12 @@ strategy_params:
     # An ADDITIONAL live-ENTER trigger beside spread_rule (either promotes).
     # chosen adj > min_side_score AND other side's adj < max_other_score
     # -> BUY that side. Anti-traps still veto; hard skips are never rescued.
+    # -- 2026-11-17 (F-123): DISABLED. Oct-Nov 2026 paper book: the 7 trades it
+    # promoted lost ~Rs12k net without averaging, and it selects "weak opposite
+    # side" setups, which the Oct-Nov data show as the worst. The spread rule
+    # above is kept (19 solo trades, 84% clean, net >= 0).
     dominance_rule:
-      enabled: true
+      enabled: false
       min_side_score: 12.0    # the chosen side's adj, strictly greater than
       max_other_score: 2.0    # the other side's adj, strictly less than
       lots: 10                # operator's number; the card is still capped at
@@ -283,3 +287,35 @@ strategy_params:
       # ATM, PE one step below. atm | itm_1 | otm_1.
       # An unusable offset strike REFUSES the trade -- it never falls back to ATM.
       strike_selection: atm
+
+      # -- OPERATOR DECISION 2026-11-17 (F-123): the monitor's paper book --------
+      # Read by monitoring_app (engine._paper_config). A missing key keeps the
+      # pre-F-123 behaviour. Evidence: Oct 5 - Nov 13 2026 book, 438 trades,
+      # net -Rs4.3L at Rs0.25/side slippage; the 47 TAKE (live) trades with
+      # conditional averaging net +Rs24k, positive in Oct and Nov (F-123).
+      #   enter = open on any ENTER (TAKE or LOG-ONLY) -- the old book
+      #   live  = open only on cards the conviction gate / spread rule made live
+      entry_gate: live
+      averaging:
+        # always | never | conditional. conditional: at the FIRST stop, average
+        # (then all max_adds) only if the entry tier is listed AND the stop came
+        # more than min_secs after the entry; otherwise close at the stop.
+        mode: conditional
+        min_secs: 60
+        tiers: [T1]
+      # Confirmation-score window (KD analysis s.4.1). Logged on every scan;
+      # gating is OFF -- its flags were chosen in-sample. Set min/max to gate.
+      cs_window: {min: null, max: null}
+      feed_guard:
+        refuse_input_gaps: true    # F-122: a missing IV / VIX / baseline never trades
+        max_frozen_scans: 1        # index identical across 2 scans -> feed frozen
+        max_spot_age_s: 30
+      # Net-P&L column only (gross pnl_rupees is unchanged). F-125: confirm rates.
+      charges:
+        brokerage_per_order: 20.0
+        stt_sell: 0.0015           # 0.15% of sell premium (from 2026-04-01, per KD analysis)
+        exchange: 0.0003503        # NSE options transaction charge, both sides
+        sebi: 0.000001             # Rs10 per crore
+        stamp_buy: 0.00003
+        gst: 0.18                  # on brokerage + exchange + SEBI
+      slippage_pts: 0.25           # per fill, against us, net column only
