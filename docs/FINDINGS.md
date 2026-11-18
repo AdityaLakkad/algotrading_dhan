@@ -1941,3 +1941,72 @@ KD analysis states 0.15% from 2026-04-01; the 2026-11-17 audit had assumed
 one order and the exit one order — an exit above the freeze quantity would be
 split in practice and pay more brokerage. Confirm against the broker's contract
 note; a wrong rate only moves the net column, never a decision.
+
+## F-126 — OBD: Opposite-Side Bearish Candle Divergence, a separate PAPER book (operator; v0.8.0, 2026-11-18)
+**Status:** ✅ **BUILT in the monitor — `dry_run: true` (readiness 7d step 5). Boundaries below await operator confirmation.**
+**Phase:** monitor. **Not IOF.** Own params `config/obd.yaml`; own stamp
+`oppdiv-0.8.0-<sha256(params+VERSION)[:12]>` (`lots` excluded); own files in the day folder
+(`iof_obd_signals|trades|events|ticks_<date>.csv`) and `logs/streamlit/iof_obd_state.json`; an OBD
+section on the Paper page and its own report page. `config/framework.yaml` untouched → IOF's stamp is
+byte-identical; the existing book's four CSVs are never opened by OBD (test). v0.1.0 and v0.4.1 were
+replaced the same day before they ran; no rows from them exist.
+
+**Rule (task spec v0.8.0, reference logic v0.7.0):** the side holding the HIGHER IOF score carries the
+engine's own D9 flag (`d9_bearish_candles`) and its D11 ≤ 1 → buy the OTHER side at ATM, 09:30–11:59,
+non-expiry; limit target entry + 6 pts, stop entry − 20 pts at the crossing bid, 60-min time stop, 15:15
+EOD; max 2 trades/day, no stacking, one SL ends the day; ask ≥ 40. Shadows (CONFIRM / TREND /
+OUTSIDE_WINDOW / EXPIRY_DAY) and a no-signal BASELINE run through the same exits on the 10-s path.
+
+**Verified offline:** the reference (`tests/reference/oppdiv_logic.py.txt`, byte for byte) passes 26/26
+unchanged and the port reproduces all 26; `tests/reference/obd_stats.py.txt` reproduces the s.7a backtest
+column (p* 81.0%, E +2.40, SD 8.03, Wilson 76.0–95.6%, 100 trades, SPRT +0.105/−0.641, +2.77/−1.56, one stop
+21.67 pts = Rs1,409/lot, t 1.6) and the ported `monitor/obd_stats.py` matches; the replay over
+`tests/fixtures/obd/both_sides_20261005_20261113.csv.gz` gives **28 tradeable on 10 days** and **14
+SHADOW_TREND in the window** (readiness 7d steps 2–3). Forced paths (7d step 6) — TARGET, SL with
+slippage, TIME, EOD, NO_FILL, partial fill, UNRESOLVED, restart and RECOVERED_* — are unit tests on
+synthetic quotes. **Steps 4, 5 and 7 need a live session on the server and have NOT been done.**
+
+**Quotes (Step 0):** bid / ask / bid qty / ask qty come from the monitor's live store — Dhan WebSocket
+full packet (code 21, depth level 1) and the 0.5-s REST chain (`engine._obd_quote`). Age = seconds since
+the bid/ask were RECEIVED: Dhan sends no exchange timestamp for the quote itself, only last-trade time.
+
+**Decided rather than stated — please confirm or correct:**
+1. **SHADOW_TREND count.** The reference checks trend before window and expiry, so the log labels all 82
+   trend-blocked signals TREND (14 in the window, 55 afternoon, 13 expiry). Acceptance 3a is tested as
+   "14 in the window" without changing the reference order.
+2. **Undefined context columns** `spot_chg_15m, spot_chg_30m, range_pos, gap_open_pct, spread_chg_3,
+   episode_id, episode_scan_no` are written blank (no definition given; not guessed). The report says so
+   and the spread_chg_3 / episode splits and the "episodes" count are therefore unavailable.
+3. **Stamp version 0.8.0** (task header); the reference's own label is v0.7.0. `lots` is excluded from the
+   stamp (s.10: size may change without a new cohort; every row records the lots used).
+4. **Feed guard skips the whole scan** (no baseline either) on FEED_STALE / VIX_FEED_DEAD /
+   MISSING_REQUIRED_DATA; QUOTE_STALE and COULD_NOT_READ_QUOTE are checked on the entry leg's quote.
+5. **Slicing:** at most `max_ask_qty_frac` (25%) of the displayed ask quantity per NEW quote (the same
+   quote is never sliced twice); entry = VWAP of the slices. A partial fill at the end of the 5-min window
+   opens with the units actually filled; zero filled → NO_FILL. A NO_FILL is not one of the day's trades.
+6. **Costs** are the s.6 statutory rates only (≈0.39 pts/unit at a Rs100 premium on 325 units). The spread is
+   NOT a cost line: it is inside the ask entry and bid exit. The s.7a "0.92 assumed" includes spread, so the
+   measured cost will be lower and p* will move once 20 trades exist (rule 3). Slippage stays the stated
+   0.75 until an SL exit has actually been measured.
+7. **Shadow exits** start at the traded fill; (a)–(g) keep the 60-min time stop and 15:15; (h) is time stop
+   only (no target, no stop); (i) is the v0.1 trail with a 9.25-pt stop, no time stop, closing at its trail
+   or 15:15 (TRACK_END on shadows after 60 min). The TRADED row is written once every variant has closed
+   and the 15-min post-exit path is recorded — at the latest after 15:15.
+8. **Shadows and BASELINE are evaluated on the 10-s path** (as s.3a.8 says); TRADED on every tick plus a
+   ≤3-s poll. BASELINE writes no tick rows (size); its exits use the same samples.
+9. **Restart:** any OPEN traded position is "recovering"; on the first fresh quote, a target/stop/time level
+   already crossed exits RECOVERED_<…> at that bid (excluded from win rate and the sequential score; a
+   RECOVERED_SL still arms DAILY_STOP). A position from a previous day is closed UNRESOLVED / NO_FILL in
+   that day's trades file, never priced. The state file lives in `logs/streamlit/` (not the day folder) so
+   it survives the day change.
+10. **Halt:** at sequential score ≤ −1.56 new entries stop (`HALTED`, entry card replaced). It persists per
+    stamp in the state file; to resume after KD's review, set that stamp's `halted` to false there.
+11. **Max lots** needs a capital figure: `capital_rupees: 200000` from framework.yaml's risk comments
+    ("at Rs 2L") — confirm. It only matters once the Kelly line at the lower bound is > 0.
+12. **Lot size** from `strategy_params.iof.indices.<idx>.lot_size` (config): the monitor has no instrument
+    master — OPEN.
+13. **Cards** are stored in the signals row (`card` column) and the events file (DAY_CARD), and shown on
+    the Paper page; there is no separate console print.
+
+**Open:** the deployed monitor differs from this repo (F-124) — OBD must be merged into the server's
+`monitoring_app/` before 7d steps 4–7. `dry_run` stays true until step 5 passes.

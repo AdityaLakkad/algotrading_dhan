@@ -68,6 +68,11 @@ either — each names the boundaries that were decided rather than stated):
   +Rs24.5k net. Open: F-124 (deployed monitor has an unrepo'd "dip rule"),
   F-125 (confirm charge rates). Audit: `docs/AUDIT_2026-11-17.md`.
 
+* **F-126 (v0.8.0, 2026-11-18) — OBD, a separate PAPER book in the monitor**, `dry_run: true`.
+  Higher-scored side carries the D9 flag and its D11 <= 1 -> buy the other ATM leg (09:30–11:59,
+  +6 / −20 pts, 60 min) on real bid/ask. Own params `config/obd.yaml`, stamp, `iof_obd_*` files and
+  state; IOF config and stamp untouched. Readiness 7d steps 2, 3, 6 verified offline; 4, 5, 7 need the server.
+
 * **F-118, the tick ladder (2026-09-29).** A *third* paper book: the F-115
   ladder's exact rule, but target/stop checked on every live WebSocket tick
   instead of the 5m close. A scoped, paper-only exception to I5
