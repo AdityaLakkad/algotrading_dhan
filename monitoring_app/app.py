@@ -23,6 +23,7 @@ pg = st.navigation([
     st.Page("views/live.py", title="Live", icon="⚡", default=True),
     st.Page("views/paper.py", title="Paper trading", icon="💹", url_path="paper"),
     st.Page("views/analysis.py", title="Analysis", icon="🔍", url_path="analysis"),
+    st.Page("views/obd.py", title="OBD (paper)", icon="🔻", url_path="obd"),
     st.Page("views/history.py", title="Today's history", icon="🗂", url_path="history"),
 ])
 pg.run()

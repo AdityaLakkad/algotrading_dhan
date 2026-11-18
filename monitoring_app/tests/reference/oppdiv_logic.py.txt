@@ -1,0 +1,174 @@
+"""OBD — Opposite-Side Bearish Candle Divergence. Reference logic (pure, no I/O).
+v0.7.0. PAPER / LOG-ONLY. No order path. Run: python3 oppdiv_logic.py  (self-test)"""
+from datetime import datetime, time, timedelta
+
+P = dict(
+    # Bearish candle = the engine's EXISTING per-side flag (D9 = -2 / hard-skip 'd9_bearish_candles').
+    # Nothing about the candle is recomputed or tuned here.
+    min_rev_gap=0.0,                                # score(bearish side) - score(entry side) STRICTLY greater.
+                                                    # v0.3.0: direction matters, size does not (8 is logged as a tag only)
+    max_bear_d11=1,                                 # v0.5.0: skip when the bearish side's D11 (spot momentum) is >= 2:
+                                                    # that is a pause inside a real trend, not a failure
+    both_bearish="no_trade",                        # both sides flagged -> no trade
+    entry_from=time(9, 30), no_entry_after=time(12, 0),   # v0.3.0: morning only
+    skip_expiry_day=True,
+    max_trades_per_index_day=2,
+    stop_after_daily_stopout=True,                  # risk guard (not backtested): one stop-out ends the day
+    min_entry_premium=40.0,                         # risk guard (not backtested): no 20-pt stop on a cheap option
+    lots=5,                                         # the ONLY size knob; levels below never change with size
+    target_points=6.0,                              # premium points; resting LIMIT sell at entry + 6 (v0.6.1, KD)
+    stop_points=20.0,                               # premium points below entry; monitored stop (v0.7.0, KD: widened from 9.25)
+    max_hold_min=60,                                # time stop
+    max_spread=1.0, limit_slip=0.5, force_exit=time(15, 15),
+)
+OPP = {"CE": "PE", "PE": "CE"}
+
+
+# ---- 1. trigger -------------------------------------------------------------
+def check_trigger(ce_bearish, pe_bearish, score_ce, score_pe, d11_ce, d11_pe, now,
+                  is_expiry_day, trades_today, has_open_position,
+                  stopped_out_today=False, p=P):
+    """ce_bearish / pe_bearish = the engine's own bearish-candle flag for that side on THIS scan.
+    d11_* = that side's existing D11 (spot-momentum) dimension score on this scan.
+    score_* = the side's NUMERIC score even when that side is hard-skipped
+    or the regime is IV-crush (KD: those do NOT block this engine). None only
+    if the score genuinely could not be computed.
+    ok=True      -> paper-trade it.
+    shadow=True  -> a real candle signal that fails a cohort gate (wrong score
+                    direction / afternoon / expiry): log it and track its
+                    hypothetical outcome with the same exits, never trade it."""
+    out = dict(ok=False, shadow=False, bear=None, entry=None, rev_gap=None,
+               gap_class=None, gap8=None, reason="")
+    c, q = bool(ce_bearish), bool(pe_bearish)
+    if c and q:
+        out["reason"] = "BOTH_BEARISH"; return out
+    elif c or q:
+        bear = "CE" if c else "PE"
+    else:
+        out["reason"] = "NO_BEARISH_CANDLE"; return out
+    out.update(bear=bear, entry=OPP[bear])
+    if score_ce is None or score_pe is None:
+        out["reason"] = "SCORE_UNREADABLE"; return out
+    bear_score = score_ce if bear == "CE" else score_pe
+    entry_score = score_pe if bear == "CE" else score_ce
+    rev = bear_score - entry_score               # > 0: the side that just failed held the higher score
+    out.update(rev_gap=rev, gap_class="reversal" if rev > 0 else "confirm", gap8=abs(rev) > 8)
+    def shadow(reason):
+        out.update(shadow=True, reason=reason); return out
+    if rev <= p["min_rev_gap"]:
+        return shadow("SHADOW_CONFIRM")
+    bear_d11 = d11_ce if bear == "CE" else d11_pe
+    out["bear_d11"] = bear_d11
+    if bear_d11 is None:
+        out["reason"] = "D11_UNREADABLE"; return out
+    if bear_d11 > p["max_bear_d11"]:
+        return shadow("SHADOW_TREND")
+    if is_expiry_day and p["skip_expiry_day"]:
+        return shadow("SHADOW_EXPIRY_DAY")
+    if now.time() < p["entry_from"] or now.time() >= p["no_entry_after"]:
+        return shadow("SHADOW_OUTSIDE_WINDOW")
+    if stopped_out_today and p["stop_after_daily_stopout"]:
+        out["reason"] = "DAILY_STOP"; return out
+    if trades_today >= p["max_trades_per_index_day"]:
+        out["reason"] = "MAX_TRADES_TODAY"; return out
+    if has_open_position:
+        out["reason"] = "POSITION_OPEN"; return out
+    out.update(ok=True, reason="OK")
+    return out
+
+
+# ---- 2. paper position: limit target +6 pts, stop -20 pts, 60 min ---------
+class Position:
+    def __init__(self, lot_size, p=P):
+        self.p, self.units = p, p["lots"] * lot_size
+        self.entry = self.exit = self.reason = self.opened = None
+        self.mfe = self.mae = 0.0                    # rupees, whole position
+
+    def open(self, now, bid, ask, signal_ask):
+        if ask < self.p["min_entry_premium"]:
+            return False                             # PREMIUM_TOO_LOW: skip the signal
+        if ask - bid > self.p["max_spread"] or ask > signal_ask + self.p["limit_slip"]:
+            return False                             # wait; never chase
+        self.entry, self.opened = ask, now
+        self.target = round(ask + self.p["target_points"], 2)
+        self.stop = round(ask - self.p["stop_points"], 2)
+        return True
+
+    def on_quote(self, now, bid):
+        """Check order: target (resting limit, fills AT target) -> stop (fills at bid)
+        -> time stop -> 15:15."""
+        if self.entry is None or self.exit is not None:
+            return
+        pl = (bid - self.entry) * self.units
+        self.mfe, self.mae = max(self.mfe, pl), min(self.mae, pl)
+        if bid >= self.target:                     return self._close(self.target, "TARGET")
+        if bid <= self.stop:                       return self._close(bid, "SL")
+        if now - self.opened >= timedelta(minutes=self.p["max_hold_min"]):
+            return self._close(bid, "TIME")
+        if now.time() >= self.p["force_exit"]:     return self._close(bid, "EOD")
+
+    def _close(self, px, reason):
+        self.exit, self.reason = px, reason
+
+    @property
+    def gross(self):
+        return None if self.exit is None else round((self.exit - self.entry) * self.units, 2)
+
+
+# ---- self-test --------------------------------------------------------------
+if __name__ == "__main__":
+    D = datetime(2026, 11, 18, 9, 15)
+    now = datetime(2026, 11, 18, 10, 10)
+    ok = []
+    def check(name, cond):
+        ok.append(cond); print(("PASS" if cond else "FAIL"), name)
+    S, N = True, False                                       # engine flag: bearish candle on that side / not
+    def t(cb, pb, sc, sp, now, exp, n, open_, d11=(1, 1), p=P):
+        return check_trigger(cb, pb, sc, sp, d11[0], d11[1], now, exp, n, open_, p=p)
+    r = t(S, N, 15, 6, now, False, 0, False)
+    check("CE bearish + CE holds higher score + CE D11=1 -> buy PE", r["ok"] and r["entry"] == "PE" and r["gap_class"] == "reversal" and r["gap8"])
+    r = t(S, N, 15, 6, now, False, 0, False, d11=(2, 0))
+    check("same but CE D11=2 (real momentum) -> SHADOW_TREND, no trade", (not r["ok"]) and r["shadow"] and r["reason"] == "SHADOW_TREND")
+    check("only the BEARISH side's D11 matters", t(S, N, 15, 6, now, False, 0, False, d11=(1, 3))["ok"])
+    check("D11 missing -> no trade, no guess", t(S, N, 15, 6, now, False, 0, False, d11=(None, 1))["reason"] == "D11_UNREADABLE")
+    r = t(S, N, 12, 9, now, False, 0, False)
+    check("margin 3 (<8) still trades, tagged gap8=False", r["ok"] and not r["gap8"])
+    r = t(N, S, 5, 20, now, False, 0, False)
+    check("PE bearish + PE higher -> buy CE", r["ok"] and r["entry"] == "CE")
+    r = t(S, N, 10, 19, now, False, 0, False)
+    check("CE bearish but PE already higher -> SHADOW_CONFIRM, no trade", (not r["ok"]) and r["shadow"] and r["reason"] == "SHADOW_CONFIRM")
+    check("equal scores -> shadow", t(S, N, 10, 10, now, False, 0, False)["reason"] == "SHADOW_CONFIRM")
+    check("both bearish -> no", t(S, S, 30, 10, now, False, 0, False)["reason"] == "BOTH_BEARISH")
+    check("no candle -> no", t(N, N, 30, 10, now, False, 0, False)["reason"] == "NO_BEARISH_CANDLE")
+    check("unreadable score -> no", t(S, N, None, 30, now, False, 0, False)["reason"] == "SCORE_UNREADABLE")
+    r = t(S, N, 30, 10, now.replace(hour=12, minute=0), False, 0, False)
+    check("12:00 onwards -> shadow only", r["shadow"] and r["reason"] == "SHADOW_OUTSIDE_WINDOW")
+    check("11:55 trades", t(S, N, 30, 10, now.replace(hour=11, minute=55), False, 0, False)["ok"])
+    check("expiry day -> shadow only", t(S, N, 30, 10, now, True, 0, False)["reason"] == "SHADOW_EXPIRY_DAY")
+    check("max 2 trades/day", t(S, N, 30, 10, now, False, 1, False)["ok"] and t(S, N, 30, 10, now, False, 2, False)["reason"] == "MAX_TRADES_TODAY")
+    check("no stacking", t(S, N, 30, 10, now, False, 0, True)["reason"] == "POSITION_OPEN")
+    check("one stop-out ends the day", check_trigger(S, N, 30, 10, 1, 1, now, False, 1, False, stopped_out_today=True)["reason"] == "DAILY_STOP")
+    T0 = datetime.combine(D.date(), time(10, 30))
+    def run(path, lot=65, step=1):
+        pos = Position(lot); assert pos.open(T0, path[0], path[0], path[0])
+        for i, px in enumerate(path[1:], 1):
+            pos.on_quote(T0 + timedelta(minutes=step * i), px)
+        return pos
+    p = run([100, 103, 106.4])
+    check("target = entry + 6, fills AT 106.00 (+1950)", p.reason == "TARGET" and p.target == 106.0 and p.gross == 1950.0)
+    p = run([100, 104.0, 105.9, 103.0], step=10)
+    check("+4 and +5.9 are NOT exits (no early booking)", p.exit is None)
+    p = run([100, 90.7, 84.0], step=5)
+    check("-9.3 and -16 are NOT stops any more (position still open)", p.exit is None)
+    p = run([100, 79.8])
+    check("stop = entry - 20 = 80.00, fills at bid (-20.2 pts x 325 = -6565)", p.reason == "SL" and p.stop == 80.0 and p.gross == -6565.0)
+    p = run([100, 101, 102, 101, 101.5], step=20)
+    check("60 min time stop exits at bid", p.reason == "TIME" and p.gross == 325.0)
+    big = dict(P, lots=20)
+    pos = Position(65, big); pos.open(T0, 100, 100, 100); pos.on_quote(T0 + timedelta(minutes=1), 106.2)
+    check("20 lots: same price levels, P&L scales x4 (+7800)", pos.units == 1300 and pos.target == 106.0 and pos.stop == 80.0 and pos.gross == 7800.0)
+    pos = Position(65)
+    check("wide spread -> no entry", not pos.open(T0, 100, 101.5, 101.5) and pos.entry is None)
+    check("ran away from signal price -> no entry", not pos.open(T0, 101, 101.6, 101.0))
+    check("entry premium below 40 -> no entry", not Position(65).open(T0, 38.0, 38.5, 38.5))
+    print("ALL PASS" if all(ok) else "FAILURES", f"{sum(ok)}/{len(ok)}")

@@ -10,7 +10,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from monitor import charts
+from monitor import charts, obd_ui
 from monitor.config import ConfigError
 from monitor.dhan import IST
 from monitor.engine import Engine, market_open, shared
@@ -539,3 +539,4 @@ def paper_page() -> None:
                 st.line_chart(cum.set_index("exit")["cum_pnl"])
 
     logs()
+    obd_ui.paper_section(engine)  # F-126: a separate book, below the existing one

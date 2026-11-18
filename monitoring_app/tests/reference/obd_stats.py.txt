@@ -1,0 +1,74 @@
+"""OBD statistics — everything in PREMIUM POINTS per unit, so it scales with lots.
+Rupees = points x lot_size x lots.  Run: python3 obd_stats.py"""
+from math import sqrt, log, floor
+
+T, S = 6.0, 20.0            # target, stop (points)
+SLIP = 0.75                 # extra points lost on a stop fill (assumption; measure it live)
+LOT = 65                    # NIFTY lot size from the instrument master
+
+def cost_pts(lots, lot=LOT, flat_rs=40.0, prop_pts=0.80):
+    """Round-trip cost per unit in points: proportional part (STT, exchange, GST, spread)
+    + flat brokerage spread over the units. Falls slightly as size grows."""
+    return prop_pts + flat_rs / (lot * lots)
+
+def expectancy(p, q=None, c=0.92, t=T, s=S, slip=SLIP, time_pts=0.0):
+    """E = p*T - q*(S+slip) + r*time_pts - c   (p target share, q stop share, r = 1-p-q time exits)"""
+    q = 1 - p if q is None else q
+    return p * t - q * (s + slip) + (1 - p - q) * time_pts - c
+
+def breakeven_p(c=0.92, t=T, s=S, slip=SLIP):
+    """p* = (S + slip + c) / (T + S + slip)"""
+    return (s + slip + c) / (t + s + slip)
+
+def trade_sd(p, t=T, s=S, slip=SLIP):
+    """SD of one trade (two-outcome): (T + S + slip) * sqrt(p*(1-p))"""
+    return (t + s + slip) * sqrt(p * (1 - p))
+
+def wilson(wins, n, z=1.645):
+    """90% interval for the true win rate."""
+    ph = wins / n; d = 1 + z * z / n
+    mid = (ph + z * z / (2 * n)) / d; half = z * sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)) / d
+    return mid - half, mid + half
+
+def trades_needed(p_true, p0, za=1.645, zb=0.84):
+    """Trades to show win rate > p0 (5% one-sided, 80% power) if the true rate is p_true."""
+    return ((za * sqrt(p0 * (1 - p0)) + zb * sqrt(p_true * (1 - p_true))) / (p_true - p0)) ** 2
+
+def kelly(p, c=0.92, t=T, s=S, slip=SLIP):
+    """Fraction of capital to put at risk per trade: f = p - (1-p)/b,  b = (T-c)/(S+slip+c)"""
+    b = (t - c) / (s + slip + c); return max(0.0, p - (1 - p) / b)
+
+def lots_for(capital, risk_frac, lots_guess=5, lot=LOT):
+    """Lots such that one full stop loses risk_frac of capital."""
+    risk_per_lot = (S + SLIP + cost_pts(lots_guess)) * lot
+    return floor(capital * risk_frac / risk_per_lot), risk_per_lot
+
+def sprt(p0, p1, alpha=0.05, beta=0.20):
+    """Running score: +w per winning trade, -l per losing trade.
+    Score >= upper -> edge accepted; score <= lower -> stop the engine and review."""
+    w, l = log(p1 / p0), -log((1 - p1) / (1 - p0))
+    return w, l, log((1 - beta) / alpha), log(beta / (1 - alpha))
+
+if __name__ == "__main__":
+    c = cost_pts(5); p_bt, n_bt = 0.90, 28
+    pstar = breakeven_p(c)
+    print(f"cost/unit at 5 lots {c:.2f} pts | at 20 lots {cost_pts(20):.2f} | at 50 lots {cost_pts(50):.2f}")
+    print(f"break-even win rate p* = {100*pstar:.1f}%")
+    for p in (round(breakeven_p(c), 3), 0.84, 0.87, 0.90):
+        e = expectancy(p, c=c); sd = trade_sd(p)
+        print(f"p={p:.3f}: E={e:+.2f} pts/unit = Rs{e*LOT:+.0f}/lot = Rs{e*LOT*5:+.0f} on 5 lots | SD {sd:.2f} pts | per-trade Sharpe {e/sd:+.2f} | trades for t=2: {((2*sd/e)**2 if e>0 else float('inf')):.0f} | Kelly {100*kelly(p, c):.1f}%")
+    lo, hi = wilson(round(p_bt * n_bt), n_bt)
+    print(f"backtest: {round(p_bt*n_bt)}/{n_bt} wins -> true win rate 90% interval {100*lo:.1f}% .. {100*hi:.1f}%  (break-even {100*pstar:.1f}%)")
+    for pt in (0.90, 0.88, 0.86):
+        print(f"trades needed to prove edge if true win rate is {pt:.2f}: {trades_needed(pt, pstar):.0f}")
+    w, l, up, dn = sprt(pstar, 0.90)
+    ew1 = 0.90 * w - 0.10 * l; ew0 = pstar * w - (1 - pstar) * l
+    print(f"SPRT: +{w:.3f} per win, -{l:.3f} per loss | accept at +{up:.2f}, stop at {dn:.2f} | expected trades to accept if edge is real {up/ew1:.0f}, to stop if no edge {dn/ew0:.0f} | straight losses from zero that trip the stop: {int(-dn // l) + 1}")
+    q = 0.10
+    for n in (50, 100): print(f"longest losing run to expect in {n} trades at q={q}: {log(n)/log(1/q):.1f}  (at q=0.19: {log(n)/log(1/0.19):.1f})")
+    full_stop = S + SLIP + c
+    print(f"one full stop = {full_stop:.2f} pts = Rs{full_stop*LOT:.0f}/lot; 4 in a row = Rs{4*full_stop*LOT*5:.0f} on 5 lots")
+    for cap in (500000, 1000000, 2500000):
+        n1, rpl = lots_for(cap, 0.01); n2, _ = lots_for(cap, 0.02)
+        print(f"capital Rs{cap:,}: 1% risk -> {n1} lots, 2% risk -> {n2} lots (risk/lot Rs{rpl:.0f})")
+    print(f"Kelly at the LOWER bound of today's evidence ({100*lo:.1f}%): {100*kelly(lo, c):.1f}%")

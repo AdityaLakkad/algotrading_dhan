@@ -1,0 +1,80 @@
+# OBD -- Opposite-Side Bearish Candle Divergence, v0.8.0 (FINDINGS F-126).
+#
+# PAPER / LOG-ONLY. A separate signal engine: this file is hashed, with the
+# engine VERSION (monitoring_app/monitor/obd.py), into OBD's OWN stamp
+# (`lots` excluded -- task spec s.10). It is deliberately NOT inside
+# config/framework.yaml, so IOF's config stamp is untouched by anything here.
+# Every key is required; a missing key raises.
+#
+# Points are calibrated on NIFTY only (task spec s.4). Do not reuse them on
+# another index. Changing the direction gate, trend filter, window, target or
+# stop must also bump obd.VERSION. Stamps are never pooled.
+
+enabled: true
+dry_run: true                  # 7d step 5: signals and shadows logged, NO paper position opened
+
+# -- trigger --------------------------------------------------------------------
+min_rev_gap: 0.0               # score(bear side) - score(entry side) STRICTLY greater
+max_bear_d11: 1                # bear side D11 >= 2 -> SHADOW_TREND
+both_bearish: no_trade
+entry_from: "09:30"
+no_entry_after: "12:00"
+skip_expiry_day: true
+max_trades_per_index_day: 2
+stop_after_daily_stopout: true # one SL ends the day's entries (DAILY_STOP)
+first_eval: "09:30"            # every paper scan in this window is evaluated and logged
+last_eval: "14:30"
+
+# -- entry ------------------------------------------------------------------------
+lots: 5                        # the only size knob (s.7a rule 1 governs raising it)
+min_entry_premium: 40.0        # ask below -> PREMIUM_TOO_LOW
+max_spread: 1.0
+limit_slip: 0.5                # never above signal ask + this
+fill_window_min: 5             # unfilled after this -> NO_FILL
+max_ask_qty_frac: 0.25         # fill at most this share of the displayed ask qty per quote
+
+# -- exits (premium points per unit) ------------------------------------------------
+target_points: 6.0
+stop_points: 20.0
+max_hold_min: 60
+force_exit: "15:15"
+unresolved_after: "15:25"
+
+# -- quotes and recording ------------------------------------------------------------
+quote_poll_sec: 3              # poll the leg at least this often between ticks
+quote_max_age_sec: 10          # older -> QUOTE_STALE
+path_sample_sec: 10            # iof_obd_ticks_<date>.csv sample interval
+post_exit_record_min: 15
+shadow_track_min: 60           # shadow / baseline path length
+day_card_at: "15:45"
+
+# -- measurement only (never traded) --------------------------------------------------
+track_shadow: true
+track_baseline: true           # no-signal baseline: every eligible scan, both ATM sides
+reach_points: [6.0, 8.0]
+shadow_exits:
+  a: {kind: fixed, target_points: 6.0,  stop_points: 9.25, time_stop: true}   # the old stop
+  b: {kind: fixed, target_points: 6.0,  stop_points: 15.0, time_stop: true}
+  c: {kind: fixed, target_points: 8.0,  stop_points: 20.0, time_stop: true}
+  d: {kind: fixed, target_points: 11.0, stop_points: 20.0, time_stop: true}
+  e: {kind: fixed, target_points: 4.0,  stop_points: 20.0, time_stop: true}
+  f: {kind: fixed, target_points: 3.0,  stop_points: 20.0, time_stop: true}
+  g: {kind: fixed, target_points: 20.0, stop_points: 20.0, time_stop: true}
+  h: {kind: fixed, target_points: null, stop_points: null, time_stop: true}   # 60-min time stop only
+  i: {kind: trail, arm_rupees: 1000.0, trail_rupees: 500.0, stop_points: 9.25}
+
+# -- costs (verified rates, task spec s.6) ---------------------------------------------
+charges:
+  brokerage_per_order: 20.0
+  stt_sell: 0.0015
+  exchange: 0.0003503
+  sebi: 0.000001
+  stamp_buy: 0.00003
+  gst: 0.18
+
+# -- statistics (s.7a) -------------------------------------------------------------------
+assumed_cost_pts: 0.92         # replaced by measured values after 20 closed trades (rule 3)
+assumed_stop_slip_pts: 0.75
+sprt_p1: 0.90                  # sequential score: +ln(p1/p*) per win, ln((1-p1)/(1-p*)) per loss
+capital_rupees: 200000         # F-126: from framework.yaml's risk comments ("at Rs 2L") -- confirm
+max_risk_frac: 0.02            # hard cap on risk per trade (s.7a)

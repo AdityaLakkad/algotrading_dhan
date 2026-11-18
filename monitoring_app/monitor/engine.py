@@ -30,6 +30,8 @@ from . import scoring
 from .config import REPO_DIR, Settings, load_credentials, load_params
 from .dhan import IST, SEG_FNO, SEG_IDX, DhanError, DhanFeed, DhanRest, Tick
 from .models import Bar, DayBaseline, Leg, MarketView
+from . import obd
+from .obd_book import ObdBook, Quote
 from .paper import PaperBook, PaperConfig, next_scan
 from .store import History, baseline_path, db_path, load_baseline, purge_other_days, save_baseline
 
@@ -101,6 +103,12 @@ class Engine:
         self.paper_cfg = self._paper_config() if self.s.paper else None
         self.paper: PaperBook | None = None
         self.next_paper_scan: datetime | None = None
+        # OBD (F-126): a separate PAPER engine. Its own params file and stamp;
+        # absent file -> engine off. It rides the paper scan's refreshed bars.
+        obd_yaml = REPO_DIR / "config" / "obd.yaml"
+        self.obd_params = obd.load_params(obd_yaml) if self.s.paper and obd_yaml.exists() else None
+        self.obd: ObdBook | None = None
+        self.obd_halted: str | None = None
 
     # -- thread entry ----------------------------------------------------
 
@@ -170,6 +178,13 @@ class Engine:
         if self.paper_cfg is not None:
             self.paper = PaperBook(self.paper_cfg, self.s.paper_log_dir, day, now=now_ist)
         self.next_paper_scan = None
+        if self.obd is not None:
+            self.obd.close()
+            self.obd = None
+        if self.obd_params is not None and self.obd_halted is None:
+            self.obd = ObdBook(self.obd_params, self.s.paper_log_dir, self.s.underlying,
+                               int(self.cfg["indices"][self.s.underlying]["lot_size"]), day,
+                               quotes=self._obd_quote, spot=lambda: self._spot[0] if self._spot else None)
 
     async def _day_loop(self) -> None:
         while True:
@@ -246,6 +261,11 @@ class Engine:
                 want.add(("NSE_FNO", sid))
         if self.paper is not None and self.paper.ladder.is_open():
             want.add(("NSE_FNO", self.paper.ladder.security_id))  # never lose the held leg
+        if self.obd is not None:  # nor OBD's (traded, shadow and baseline legs)
+            for key in self.obd.held_legs():
+                sid = self._legs.get(key, {}).get("security_id", (None,))[0]
+                if sid:
+                    want.add(("NSE_FNO", sid))
         await self.feed.want(want)
         self.status["subscribed"] = len(self.feed._wanted)
 
@@ -281,6 +301,8 @@ class Engine:
             ltp = f.get("ltp")
             if self.paper is not None and ltp and ltp > 0:
                 self.paper.on_tick(tick.security_id, now_ist(), float(ltp))
+            if self.obd is not None and key in self.obd.held_legs():
+                self._obd_call(lambda: self.obd.on_tick(key[0], key[1], now_ist()))  # type: ignore[union-attr]
         else:
             return
         with self._lock:
@@ -516,6 +538,8 @@ class Engine:
             return
         while True:
             book, now = self.paper, now_ist()
+            if self.obd is not None:
+                self._obd_call(lambda: self.obd.on_timer(now))  # type: ignore[union-attr]
             if book is not None:
                 if self._spot is not None:
                     book.on_feed(self.feed.connected)
@@ -559,6 +583,38 @@ class Engine:
             "spot_age_s": round(_time.monotonic() - self._spot[1], 1) if self._spot else None,
         }
         book.on_scan(slot, card, view.chain, self.step, timing)
+        if self.obd is not None and self.obd.in_window(slot):
+            self._obd_call(lambda: self.obd.on_scan(slot, card, view))  # type: ignore[union-attr]
+
+    def _obd_quote(self, strike: float, side: str) -> Quote | None:
+        """Top of book for one leg from the live store (WebSocket full packet /
+        REST chain). Age = seconds since the bid/ask were received; None if
+        either is absent -- never a guessed price."""
+        f = self._legs.get((strike, side))
+        if not f or "bid" not in f or "ask" not in f:
+            return None
+        sid = f.get("security_id", (None,))[0]
+        if not sid:
+            return None
+        (bid, tb), (ask, ta) = f["bid"], f["ask"]
+        if bid is None or ask is None:  # the chain stores an absent side of the book as None
+            return None
+        val = lambda k: f[k][0] if k in f else None  # noqa: E731
+        return Quote(security_id=str(sid), bid=float(bid), ask=float(ask), ltp=val("ltp"), bid_qty=val("bid_qty"),
+                     ask_qty=val("ask_qty"), age_s=round(_time.monotonic() - min(tb, ta), 2),
+                     recv=max(tb, ta, f["ask_qty"][1] if "ask_qty" in f else ta))
+
+    def _obd_call(self, fn: Any) -> None:
+        """OBD must never disturb IOF (F-126): a failure HALTS the OBD engine for
+        the rest of the process -- recorded, not swallowed -- and IOF carries on."""
+        try:
+            fn()
+        except Exception as exc:  # isolation boundary: halt OBD, never the IOF scan
+            self.obd_halted = f"{now_ist():%H:%M:%S} {type(exc).__name__}: {exc}"[:300]
+            self.status["errors"]["obd"] = f"OBD HALTED {self.obd_halted}"
+            if self.obd is not None:
+                self.obd.close()
+            self.obd = None
 
 
 _shared: Engine | None = None
