@@ -733,8 +733,10 @@ def native_targets(entry: float, straddle: float, gain_pct: float, v: MarketView
 
 
 def human_decision(verdict: str, live: bool, sit_out: bool) -> str:
-    if sit_out:
-        return "SIT-OUT"
+    """TAKE / LOG-ONLY / WATCH / SKIP only (operator, 2026-11-13): a regime-C or
+    event sit-out is shown as SKIP, which is its verdict anyway; the card keeps
+    `sit_out` and `regime` so it can still be told apart."""
+    del sit_out
     if verdict == "ENTER":
         return "TAKE" if live else "LOG-ONLY"
     return verdict if verdict == "WATCH" else "SKIP"

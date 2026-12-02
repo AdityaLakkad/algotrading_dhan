@@ -214,3 +214,31 @@ def test_the_engine_forwards_bid_and_ask_on_fno_ticks_only_when_present() -> Non
     assert (sent[0]["bid"], sent[0]["ask"]) == (100.5, 101.5)
     assert "bid" not in sent[1] and "ask" not in sent[1]
     assert "bid" not in sent[2] and sent[2]["ask"] == 101.5
+
+
+def test_remote_hold_book_keeps_trades_as_dicts_for_the_ui(tmp_path: Path) -> None:
+    """Split mode: the UI's hold page reads trades with t.get(k); the ladder's stay attribute objects."""
+    from monitor.paper import PaperConfig
+    from monitor.remote import RemoteBook
+
+    b = book(tmp_path)
+    b.on_scan(T0, card(), chain(), 50.0)
+    b.on_tick(SID, at(3601), 104.0, bid=103.5, ask=104.5)
+    wire = b.snapshot()
+    b.close()
+    trades = RemoteBook(CFG, wire, T0).snapshot()["trades"]
+    assert len(trades) == 1 and isinstance(trades[0], dict)
+    assert sum(float(t["net_rupees"]) for t in trades if t.get("net_rupees") not in (None, "")) != 0.0
+    ladder = RemoteBook(object.__new__(PaperConfig), {"trades": [{"exit_ts": "x", "pnl_rupees": 1.0}]}, T0).snapshot()
+    assert ladder["trades"][0].pnl_rupees == 1.0
+
+
+def test_no_sit_out_label_regime_c_shows_as_skip() -> None:
+    """Operator 2026-11-13: only TAKE / LOG-ONLY / WATCH / SKIP are shown."""
+    from monitor.remote import _relabel
+    from monitor.scoring import human_decision
+
+    assert human_decision("SKIP", False, True) == "SKIP"
+    assert human_decision("ENTER", True, False) == "TAKE" and human_decision("WATCH", False, False) == "WATCH"
+    assert _relabel({"decision": "SIT-OUT"})["decision"] == "SKIP"
+    assert _relabel({"from": "SIT-OUT PE", "to": "WATCH CE"}) == {"from": "SKIP PE", "to": "WATCH CE"}

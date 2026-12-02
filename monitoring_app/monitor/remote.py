@@ -24,8 +24,21 @@ from .models import DayBaseline
 from .paper import PaperConfig
 
 
+def _relabel(d: dict[str, Any]) -> dict[str, Any]:
+    """SIT-OUT -> SKIP for rows/transitions from a data service started before 2026-11-13."""
+    for k in ("decision", "to", "from"):
+        v = d.get(k)
+        if isinstance(v, str) and v.startswith("SIT-OUT"):
+            d[k] = "SKIP" + v[len("SIT-OUT"):]
+    return d
+
+
 class RemoteBook:
-    """An executor's last published snapshot. Trades come back as attribute objects."""
+    """An executor's last published snapshot, in the shape its local book returns.
+
+    The ladder (paper.PaperEngine) returns trades as objects, so they come back as
+    attribute objects; the hold book (hold.HoldBook) returns plain dicts, so they stay dicts.
+    """
 
     def __init__(self, cfg: PaperConfig | HoldConfig, snap: dict[str, Any], received: datetime) -> None:
         self.cfg = cfg
@@ -34,7 +47,8 @@ class RemoteBook:
 
     def snapshot(self) -> dict[str, Any]:
         snap = dict(self._snap)
-        snap["trades"] = [SimpleNamespace(**t) for t in snap.get("trades") or []]
+        trades = list(snap.get("trades") or [])
+        snap["trades"] = trades if isinstance(self.cfg, HoldConfig) else [SimpleNamespace(**t) for t in trades]
         return snap
 
 
@@ -111,16 +125,16 @@ class RemoteEngine:
         with self._lock:
             if kind == "init":
                 self._series.clear()
-                self._series.extend(msg.get("series") or [])
+                self._series.extend(_relabel(r) for r in msg.get("series") or [])
                 self.transitions.clear()
-                self.transitions.extend(msg.get("transitions") or [])
+                self.transitions.extend(_relabel(t) for t in msg.get("transitions") or [])
                 self.latest = self._series[-1] if self._series else None
                 self._set_books(msg.get("books") or {}, now)
             elif kind == "row":
-                self._series.append(msg["row"])
+                self._series.append(_relabel(msg["row"]))
                 self.latest = msg["row"]
                 if msg.get("transition"):
-                    self.transitions.appendleft(msg["transition"])
+                    self.transitions.appendleft(_relabel(msg["transition"]))
             elif kind == "market":
                 self.status = msg.get("status") or {"errors": {}}
                 self._tape = msg.get("tape") or []

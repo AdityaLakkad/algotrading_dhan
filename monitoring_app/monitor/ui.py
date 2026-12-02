@@ -343,6 +343,7 @@ def load_today(path: str) -> pd.DataFrame:
         return pd.DataFrame()
     df = pd.DataFrame(rows)
     df["dt"] = pd.to_datetime(df["ts"])
+    df["decision"] = df["decision"].replace("SIT-OUT", "SKIP")  # rows stored before 2026-11-13
     return df
 
 

@@ -25,7 +25,6 @@ DECISION_COLORS = {
     "LOG-ONLY": "#d97706",
     "WATCH": "#2563eb",
     "SKIP": "#64748b",
-    "SIT-OUT": "#dc2626",
 }
 
 

@@ -117,6 +117,8 @@ def _signals_tab(d: DayData) -> None:
         st.info("No signals file for this day.")
         return
     df = _dt(pd.DataFrame(d.signals), "ts_ist")
+    if "decision" in df:
+        df["decision"] = df["decision"].replace("SIT-OUT", "SKIP")  # files written before 2026-11-13
     for c in ("ce_adj", "pe_adj", "adj", "spot"):
         df[c] = pd.to_numeric(df[c], errors="coerce")
     long = df.melt("ts_ist", ["ce_adj", "pe_adj"], "side", "score").replace({"ce_adj": "CE", "pe_adj": "PE"})

@@ -63,7 +63,7 @@ and P&L consistent with the rule), and the raw files. Stray non-log lines in a f
 
 **Live** (refreshes every second)
 - Feed health: WebSocket state, ticks/s, how old the chain/candle data is, how long an evaluation takes, and the baseline status.
-- Verdict card showing TAKE / LOG-ONLY / WATCH / SKIP / SIT-OUT, the chosen side, adj, tier, lots, regime and every reason.
+- Verdict card showing TAKE / LOG-ONLY / WATCH / SKIP (a regime-C sit-out shows as SKIP), the chosen side, adj, tier, lots, regime and every reason.
 - Market KPIs: spot, VIX, ATM, expiry/DTE, PCR, max pain, the CE−PE spread, and the shadow weighted score.
 - CE and PE side by side: all 12 dimensions with score, max and note; raw, cluster discount and adj; hard skips; and every input that was scored (LTP, OI and their changes, volume, vol velocity, IV and its change vs the baseline, delta, bid/ask).
 - Anti-traps AT1–AT7, risk / DQ / context flags, conviction threshold, spread-rule status, native targets, and the AT5 trigger.
